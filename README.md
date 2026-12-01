@@ -85,4 +85,7 @@ Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos e
 
 - **Datos que solo el equipo puede poner** (a 1 dic 2026 estaban vacíos en todas las pestañas): Causa del retraso, Observación retraso y Descripción del estado (revisar las notas heredadas de Observaciones).
 - TAREAS BYVI ESPECIFICAS: «Fin actual (Gantt)» solo tiene 3 de 96 tareas llenas.
-- Si `ajustarColumnasPanel()` e `instalarAutomatizacionPanel()` ya se ejecutaron, anotarlo aquí con la fecha.
+- **Hecho 1 dic 2026:** `ajustarColumnasPanel()` (columnas renombradas en las 7 pestañas, Etapa quitada) y `pintarAtrasadasPanel()` (atrasadas en letra roja).
+- **Falta:** ejecutar `instalarAutomatizacionPanel()` (códigos automáticos cada hora). Google pide un permiso extra (activadores) que debe aprobar el dueño de la cuenta.
+- Nota técnica: la hoja está en configuración regional español; las fórmulas de formato condicional creadas por script deben ir en español (Y, ESNUMERO, HOY…) y con «;». `pintarAtrasadasPanel()` ya lo traduce solo.
+- Avatares de la portada: `img/equipo.jpg`, `img/nicolas.jpg`, `img/edwin.jpg`, `img/byvi.jpg` (recortes de la foto del equipo).

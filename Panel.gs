@@ -209,10 +209,14 @@ function pintarAtrasadasPanel() {
     if (!cEst || !cTit || (!cPlan && !cFin)) { sh.setConditionalFormatRules(reglas); informe.push(n + ': sin columnas de fecha, no se pinta'); return; }
     const f0 = H.fila + 1;
     const ref = function (c) { return '$' + panelLetra_(c) + f0; };
-    const fecha = cPlan && cFin ? 'IF(ISNUMBER(' + ref(cPlan) + '),' + ref(cPlan) + ',' + ref(cFin) + ')' : ref(cPlan || cFin);
+    const aFecha = function (x) { return 'IF(ISNUMBER(' + x + '),' + x + ',IFERROR(DATEVALUE(' + x + '),""))'; };
+    const fecha = cPlan && cFin ? 'IF(' + ref(cPlan) + '<>"",' + aFecha(ref(cPlan)) + ',' + aFecha(ref(cFin)) + ')' : aFecha(ref(cPlan || cFin));
     const formula = '=AND(' + MARCA + ',' + ref(cTit) + '<>"",NOT(REGEXMATCH(LOWER(' + ref(cEst) + '),"finaliz|termin|entregad|complet|listo|cerrad|no aplica")),ISNUMBER(' + fecha + '),' + fecha + '<TODAY())';
+    // La hoja está en español: el formato condicional exige nombres de función y separadores del idioma de la hoja.
+    const ES = { IFERROR: 'SI.ERROR', DATEVALUE: 'FECHANUMERO', ISNUMBER: 'ESNUMERO', REGEXMATCH: 'REGEXMATCH', LOWER: 'MINUSC', TODAY: 'HOY', AND: 'Y', NOT: 'NO', IF: 'SI' };
+    const fx = /^es/i.test(ss.getSpreadsheetLocale()) ? formula.replace(/\b(IFERROR|DATEVALUE|ISNUMBER|REGEXMATCH|LOWER|TODAY|AND|NOT|IF)\(/g, function (m, f) { return ES[f] + '('; }).replace(/,/g, ';') : formula;
     const rango = sh.getRange(f0, 1, Math.max(sh.getMaxRows() - H.fila, 1), H.lastCol);
-    reglas.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formula)
+    reglas.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx)
       .setBackground('#FDE4E1').setFontColor('#B3261E').setRanges([rango]).build());
     sh.setConditionalFormatRules(reglas);
     informe.push(n + ': regla de atraso aplicada');
