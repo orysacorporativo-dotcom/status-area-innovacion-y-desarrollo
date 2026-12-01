@@ -210,6 +210,18 @@ tr.row.late td.code,tr.row.late td.clip:first-of-type{color:#C0362D}
 .why-cell{color:#C0362D;font-weight:500}
 @media (max-width:900px){.people{grid-template-columns:repeat(2,minmax(0,1fr))}.ni,.rest .ni{grid-template-columns:1fr}.ni .when{text-align:left}.p-head .p-kpis{margin-left:0}}
 
+/* Tono por persona */
+.pc.tinted{background:color-mix(in srgb,var(--tint) 6%,#fff);box-shadow:inset 0 3px 0 var(--tint),0 1px 2px rgba(0,0,0,.04)}
+.pc.tinted .sig{background:var(--tint)}
+.pc.tinted .tag.who{background:color-mix(in srgb,var(--tint) 14%,#fff);color:color-mix(in srgb,var(--tint) 75%,#000)}
+.panel.tinted{background:color-mix(in srgb,var(--tint) 4%,#fff);box-shadow:inset 0 4px 0 var(--tint),0 1px 2px rgba(0,0,0,.04)}
+.whopill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:980px;padding:4px 10px;background:color-mix(in srgb,var(--tint) 14%,#fff);color:color-mix(in srgb,var(--tint) 75%,#000)}
+.whopill i{width:8px;height:8px;border-radius:50%;background:var(--tint)}
+.ni .meta2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pill2{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border-radius:980px;padding:2px 9px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2)}
+.pill2 b{font-weight:600;color:var(--ink)}
+.pill2.empty-st{color:var(--ink-3)}
+
 /* Puntos de dolor */
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
 .pgrid .kpi-box{display:block;margin:0}
@@ -352,6 +364,7 @@ function readSheet(name, rows){
     reprog: findCol(head,[/^reprogramacion/]),
     causa: findCol(head,[/^causa/]),
     motivo: findCol(head,[/^motivo/]),
+    etapa: findCol(head,[/^etapa/]),
     obs: findCol(head,[/^observacion/,/^comentarios/]),
     link: findCol(head,[/^link/])
   };
@@ -376,7 +389,7 @@ function readSheet(name, rows){
       grupo: cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area,
       codigo: get(r,C.codigo), titulo, pais:get(r,C.pais), detalle:get(r,C.detalle), contratista:get(r,C.contratista),
       resp:get(r,C.resp), estadoTxt: estadoTxt||'Sin estado', base, status, inicio, plan, real, delay,
-      reprog:get(r,C.reprog), causa:get(r,C.causa), motivo:get(r,C.motivo), obs:get(r,C.obs), link:get(r,C.link),
+      reprog:get(r,C.reprog), causa:get(r,C.causa), motivo:get(r,C.motivo), etapa:get(r,C.etapa), obs:get(r,C.obs), link:get(r,C.link),
       costos: costCols.map(([h,i]) => [h, get(r,i)]).filter(([,v]) => v)
     });
   });
@@ -463,11 +476,12 @@ function viewHome(){
 }
 function card(g, who){
   const c = count(g.items), n = g.items.length;
+  const pp = who ? PEOPLE.find(x=>x.k===who) : null;
   const open = n - c.done;
   const codes = g.items.map(t=>t.codigo).filter(Boolean).sort();
   const desc = [c.late?`${c.late} atrasadas`:'', c.risk?`${c.risk} en riesgo`:'', c.wait?`${c.wait} en espera`:'', open?`${open} abiertas`:'todo terminado'].filter(Boolean).join(' · ');
-  return `<button class="pc" type="button" data-go="#/p/${g.slug}${who?'/'+who:''}">
-    <div class="pc-top"><span class="tag">${esc(g.area)}</span></div>
+  return `<button class="pc${pp?' tinted':''}" type="button" data-go="#/p/${g.slug}${who?'/'+who:''}"${pp?` style="--tint:${pp.c}"`:''}>
+    <div class="pc-top">${pp?`<span class="tag who">${pp.n}</span>`:''}<span class="tag">${esc(g.area)}</span></div>
     <h3>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}<span>${esc(g.nombre)}</span></h3>
     <div class="big">${n}</div><div class="big-l">tareas${codes.length?` · ${esc(codes[0])} a ${esc(codes[codes.length-1])}`:''}</div>
     <p class="desc">${esc(desc)}.</p>
@@ -481,7 +495,8 @@ function card(g, who){
 
 /* ============ Detalle de proyecto ============ */
 function viewDetail(g, who){
-  if(who){ const pp = PEOPLE.find(x=>x.k===who); if(pp) D.resp = pp.n; }
+  const wp = who ? PEOPLE.find(x=>x.k===who) : null;
+  if(wp) D.resp = wp.n;
   const list = g.items, n = list.length, c = count(list);
   const resps = ['Todos', ...[...new Set(list.flatMap(t => t.resp.split(/,|\by\b|\//).map(s=>s.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'es'))];
   const eq = list.filter(t=>norm(t.causa)==='equipo').length, te = list.filter(t=>norm(t.causa)==='tercero').length;
@@ -489,11 +504,11 @@ function viewDetail(g, who){
   const R = 46, L = 2*Math.PI*R, p = pct(c.done,n);
   const hasCost = list.some(t=>t.costos.length);
   $('#view').innerHTML = `
-    <div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button>
+    <div class="d-top"><button class="back" type="button" data-go="${wp?'#/r/'+wp.k:'#/'}">‹ ${wp?wp.n:'Resumen'}</button>
       <p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
     <div class="panel">
       <div class="d-head">
-        <div><div class="crumb">${esc(g.area)}</div><h2>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}${esc(g.nombre)}</h2></div>
+        <div><div class="crumb">${esc(g.area)}${wp?` · <span class="whopill" style="--tint:${wp.c}"><i></i>Tareas de ${wp.n}</span>`:''}</div><h2>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}${esc(g.nombre)}</h2></div>
         <div class="tot">Tareas del proyecto<b>${n}</b></div>
       </div>
       <div class="kpi-box">
@@ -533,6 +548,7 @@ function table(g, hasCost){
   const cols = [
     {k:'codigo', t:'Código', v:t=>t.codigo||'~', h:t=>t.codigo?esc(t.codigo):'<span class="muted">—</span>', cls:'code'},
     {k:'status', t:'Estado', v:t=>ORDER.indexOf(t.status), h:t=>`<span class="stl">${dot(t.status)}${ST[t.status].label}</span>`, cls:'st'},
+    {k:'etapa', t:'Etapa del proceso', v:t=>norm(t.etapa), h:t=>t.etapa?esc(t.etapa.slice(0,70)):'<span class="muted">—</span>', cls:'det'},
     {k:'titulo', t:'Tarea', v:t=>norm(t.titulo), h:t=>esc(t.titulo), cls:'clip'},
     ...(showGroup?[{k:'grupo', t:'Proyecto', v:t=>norm(t.grupo), h:t=>esc(t.grupo)}]:[]),
     {k:'resp', t:'Responsable', v:t=>norm(t.resp), h:t=>t.resp?esc(t.resp):'<span class="muted">—</span>'},
@@ -592,7 +608,7 @@ function viewPerson(k){
   const groups = [...gmap].map(([nombre,its]) => { const g = GROUPS.find(x=>x.nombre===nombre); return {...g, items:its}; });
   $('#view').innerHTML = `
     <div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button><p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
-    <div class="panel">
+    <div class="panel tinted" style="--tint:${pp.c}">
       <div class="p-head"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span>
         <div><h2>${pp.n}</h2><p>Tareas y responsables</p></div>
         <div class="p-kpis"><div><strong>${items.length}</strong><em>tareas</em></div><div><strong>${items.length-c.done}</strong><em>abiertas</em></div><div><strong style="color:var(--late)">${c.late}</strong><em>atrasadas</em></div><div><strong style="color:var(--done)">${pct(c.done,items.length)}%</strong><em>terminado</em></div></div>
@@ -606,7 +622,7 @@ function viewPerson(k){
       ${rest.length?`<div class="rest-h">Resto del mes</div><div class="rest">${rest.map(t=>nearItem(t,true)).join('')}</div>`:''}
       ${noDate?`<p class="note">${noDate} tareas abiertas no tienen fecha meta, por eso no aparecen en el mes. Están en sus proyectos, abajo.</p>`:''}
     </div>
-    <h2 class="eyebrow">Proyectos de ${pp.n}</h2>
+    <h2 class="eyebrow"><span class="whopill" style="--tint:${pp.c};font-size:inherit;padding:2px 14px"><i></i>Proyectos de ${pp.n}</span></h2>
     <p class="lead">Solo con las tareas de ${pp.n}. Entra a un proyecto para ver su tabla.</p>
     <div class="grid">${groups.map(g=>card(g,k)).join('')}</div>`;
   $('#pMes').onchange = e => { MONTH = e.target.value; viewPerson(k); };
@@ -624,7 +640,7 @@ function nearItem(t, small){
   const late = t.status==='late';
   const why = t.motivo || t.obs;
   return `<button class="ni${late?' is-late':''}${t.status==='done'?' is-done':''}" type="button" data-id="${esc(t.id)}">
-    <span><span class="t">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="g">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span></span>
+    <span><span class="t">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="g">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span><span class="meta2"><span class="pill2">${dot(t.status)}Estado: <b>${esc(t.estadoTxt)}</b></span><span class="pill2${t.etapa?'':' empty-st'}">Etapa: ${t.etapa?`<b>${esc(t.etapa)}</b>`:'sin registrar'}</span></span></span>
     <span class="track" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span>
     <span class="when">${when}<small>${sub}</small></span>
     ${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):'Sin motivo registrado. Agrégalo en «Motivo del cambio de fecha» en la hoja.'}${t.causa?` · Causa: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
@@ -686,7 +702,7 @@ function openSheet(id){
     <div class="dates"><div><div class="k">Fecha plan</div><div class="v">${fmt(t.plan)}</div></div><div><div class="k">${t.status==='done'?'Fecha real':'Fecha actual'}</div><div class="v">${fmt(t.real)}</div></div><div><div class="k">Diferencia</div><div class="v" style="color:${t.delay>0?'var(--late)':'inherit'}">${t.delay===null?'—':(t.delay>0?'+':'')+t.delay+' d'}</div></div></div>
     ${why}
     <dl class="dl">
-      ${row('Estado en la hoja',esc(t.estadoTxt))}${row('Responsable',esc(t.resp))}${row('Inicio',t.inicio?fmt(t.inicio):'')}
+      ${row('Estado en la hoja',esc(t.estadoTxt))}${row('Etapa del proceso',esc(t.etapa)||'<span class="muted">Sin registrar</span>')}${row('Responsable',esc(t.resp))}${row('Inicio',t.inicio?fmt(t.inicio):'')}
       ${row('País',esc(t.pais))}${row('Detalle',esc(t.detalle))}${row('Contratista / participa',esc(t.contratista))}
       ${row('Reprogramaciones',esc(t.reprog))}${row('Causa del retraso',esc(t.causa))}${row('Motivo del cambio',esc(t.motivo))}${row('Observaciones',esc(t.obs))}
       ${t.costos.map(([k,v])=>row(esc(k.charAt(0)+k.slice(1).toLowerCase()),esc(v))).join('')}
