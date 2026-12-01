@@ -7,14 +7,14 @@
 <meta name="description" content="Lilipink · Trazabilidad de proyectos del Área de Innovación y Desarrollo de Capacidades">
 <style>
 :root{
-  --bg:#F5F5F7; --card:#FFFFFF; --line:#E5E5EA; --line-2:#F0F0F3; --fill:#F2F2F7;
-  --ink:#1D1D1F; --ink-2:#6E6E73; --ink-3:#AEAEB2;
-  --accent:#E6007E; --accent-soft:#FDE8F3;
-  --blue:#0A84FF; --green:#30B455;
-  --done:#34B35A; --progress:#3E8EF7; --wait:#F5A524; --risk:#F2C94C; --late:#F04E45; --pending:#D1D1D6;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
-  /* alias usados en el código */
-  --plum:var(--ink); --pink:var(--accent);
+--bg:#F5F5F7; --card:#FFFFFF; --line:#E5E5EA; --line-2:#F0F0F3; --fill:#F2F2F7;
+--ink:#1D1D1F; --ink-2:#6E6E73; --ink-3:#AEAEB2;
+--accent:#E6007E; --accent-soft:#FDE8F3;
+--blue:#0A84FF; --green:#30B455;
+--done:#34B35A; --progress:#3E8EF7; --wait:#F5A524; --risk:#F2C94C; --late:#F04E45; --pending:#D1D1D6;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
+/* alias usados en el código */
+--plum:var(--ink); --pink:var(--accent);
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -177,6 +177,9 @@ body.wide .top-in{max-width:none;padding-left:24px;padding-right:24px}
 .person{background:color-mix(in srgb,var(--tint) 18%,#fff)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 45%,#fff)!important}
 .person:hover{background:color-mix(in srgb,var(--tint) 28%,#fff)!important}
 .p-head .avatar{color:color-mix(in srgb,var(--tint) 40%,#000)}
+.avatar{position:relative;overflow:hidden;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--tint,transparent)}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.person .avatar{width:52px;height:52px}
 .person b{display:block;font-size:16px;font-weight:600}
 .person span{font-size:12.5px;color:var(--ink-2)}
 .person .late{color:var(--late);font-weight:600}
@@ -229,6 +232,9 @@ tr.row.late td.code,tr.row.late td.clip:first-of-type{color:#C0362D}
 .pill2{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border-radius:980px;padding:2px 9px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2)}
 .pill2 b{font-weight:600;color:var(--ink)}
 .pill2.empty-st{color:var(--ink-3)}
+.ni .desc-st{display:block;margin-top:6px;font-size:12.5px;color:var(--ink);background:#fff;border-radius:8px;padding:6px 10px;box-shadow:inset 0 0 0 1px var(--line);line-height:1.4}
+.ni .desc-st.empty-st{color:var(--ink-3)}
+.st-sheet{display:block;font-size:11px;color:var(--ink-2);margin:2px 0 0 14px;white-space:normal}
 
 /* Puntos de dolor */
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
@@ -275,16 +281,16 @@ footer{max-width:1240px;margin:0 auto;padding:0 28px 40px;color:var(--ink-3);fon
 </head>
 <body>
 <header class="top">
-  <div class="top-in">
-    <div>
-      <div class="kicker">Lili Pink 2026 · Área de Innovación y Desarrollo</div>
-      <h1>Status de proyectos</h1>
-    </div>
-    <div class="top-r">
-      <span class="sync" id="sync">Conectando…</span>
-      <button class="btn-w" id="refresh" type="button">Actualizar datos</button>
-    </div>
-  </div>
+<div class="top-in">
+<div>
+<div class="kicker">Lili Pink 2026 · Área de Innovación y Desarrollo</div>
+<h1>Status de proyectos</h1>
+</div>
+<div class="top-r">
+<span class="sync" id="sync">Conectando…</span>
+<button class="btn-w" id="refresh" type="button">Actualizar datos</button>
+</div>
+</div>
 </header>
 
 <main id="view"></main>
@@ -301,17 +307,17 @@ const RIESGO_DIAS = 5;
 const AUTO_MIN = 5;
 
 const AREAS = {
-  'TAREAS BYVI ESPECIFICAS':            {area:'Actividades por proyecto', porProyecto:true},
-  'PROYECTOS MOBILIARIO':               {area:'Mobiliario'},
-  'RENDERS NAC':                        {area:'Renders nacional'},
-  'RENDERS INT':                        {area:'Renders internacional'},
-  'MANUALES':                           {area:'Manuales'},
-  'PROTOTIPOS 2026':                    {area:'Prototipos 2026'},
-  'PROYECTOS / MANTENIMIENTO WHOLESALE':{area:'Mantenimiento wholesale'}
+'TAREAS BYVI ESPECIFICAS': {area:'Actividades por proyecto', porProyecto:true},
+'PROYECTOS MOBILIARIO': {area:'Mobiliario'},
+'RENDERS NAC': {area:'Renders nacional'},
+'RENDERS INT': {area:'Renders internacional'},
+'MANUALES': {area:'Manuales'},
+'PROTOTIPOS 2026': {area:'Prototipos 2026'},
+'PROYECTOS / MANTENIMIENTO WHOLESALE':{area:'Mantenimiento wholesale'}
 };
 const ST = {
-  late:{label:'Atrasada'}, risk:{label:'En riesgo'}, wait:{label:'En espera'},
-  progress:{label:'En proceso'}, pending:{label:'Pendiente'}, done:{label:'Terminada'}
+late:{label:'Atrasada'}, risk:{label:'En riesgo'}, wait:{label:'En espera'},
+progress:{label:'En proceso'}, pending:{label:'Pendiente'}, done:{label:'Terminada'}
 };
 const ORDER = ['late','risk','wait','progress','pending','done'];
 const COLOR = {late:'var(--late)',risk:'var(--risk)',wait:'var(--wait)',progress:'var(--progress)',pending:'var(--pending)',done:'var(--done)'};
@@ -324,84 +330,89 @@ const DAY = 864e5;
 const today = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
 const MESES = {ene:0,feb:1,mar:2,abr:3,may:4,jun:5,jul:6,ago:7,sep:8,set:8,oct:9,nov:10,dic:11,jan:0,apr:3,aug:7,dec:11};
 function parseDate(v){
-  const s = norm(v).replace(/\./g,''); if(!s) return null; let m;
-  if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return mk(+m[1], +m[2]-1, +m[3]);
-  if((m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/))) return mk(yr(m[3]), +m[2]-1, +m[1]);
-  if((m = s.match(/^(\d{1,2})[\s\/\-]*(?:de\s+)?([a-z]{3})[a-z]*[\s\/\-]*(?:de\s+)?(\d{2,4})?/)) && m[2] in MESES) return mk(m[3]?yr(m[3]):today.getFullYear(), MESES[m[2]], +m[1]);
-  if((m = s.match(/^([a-z]{3})[a-z]*[\s\/\-]+(\d{1,2})(?:[\s,\/\-]+(\d{2,4}))?/)) && m[1] in MESES) return mk(m[3]?yr(m[3]):today.getFullYear(), MESES[m[1]], +m[2]);
-  return null;
-  function yr(y){ y=+y; return y<100 ? 2000+y : y; }
-  function mk(y,mo,d){ const x = new Date(y,mo,d); return isNaN(x)||d<1||d>31 ? null : x; }
+const s = norm(v).replace(/\./g,''); if(!s) return null; let m;
+if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return mk(+m[1], +m[2]-1, +m[3]);
+if((m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/))) return mk(yr(m[3]), +m[2]-1, +m[1]);
+if((m = s.match(/^(\d{1,2})[\s\/\-]*(?:de\s+)?([a-z]{3})[a-z]*[\s\/\-]*(?:de\s+)?(\d{2,4})?/)) && m[2] in MESES) return mk(m[3]?yr(m[3]):today.getFullYear(), MESES[m[2]], +m[1]);
+if((m = s.match(/^([a-z]{3})[a-z]*[\s\/\-]+(\d{1,2})(?:[\s,\/\-]+(\d{2,4}))?/)) && m[1] in MESES) return mk(m[3]?yr(m[3]):today.getFullYear(), MESES[m[1]], +m[2]);
+return null;
+function yr(y){ y=+y; return y<100 ? 2000+y : y; }
+function mk(y,mo,d){ const x = new Date(y,mo,d); return isNaN(x)||d<1||d>31 ? null : x; }
 }
 const fmt = d => d ? d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'}) : '—';
 const days = (a,b) => Math.round((a-b)/DAY);
 const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const IGNORAR = /^(imagen|eliminar|n\.?º?|no\.?)$|^imagen/;
+const TILDES = {pais:'país',planimetria:'planimetría',codigo:'código',numero:'número',ubicacion:'ubicación',solicitud:'solicitud'};
+const titleCase = h => { if(h!==h.toUpperCase()) return h; const x = h.toLowerCase().replace(/[a-zñ]+/g, w => TILDES[w]||w); return x.charAt(0).toUpperCase()+x.slice(1); };
+const short = (x,n) => esc(x.slice(0,n))+(x.length>n?'…':'');
 const slug = s => norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 function baseStatus(v){
-  const s = norm(v);
-  if(!s) return 'pending';
-  if(/no aplica/.test(s)) return 'skip';
-  if(/finaliz|termin|entregad|complet|listo|cerrad/.test(s)) return 'done';
-  if(/demora|cotiza|espera|pausa|bloque|stand ?by|aprobaci/.test(s)) return 'wait';
-  if(/proceso|fabrica|curso|ejecuci|revisi|ajuste/.test(s)) return 'progress';
-  if(/^\d+%$/.test(s)){ const n = +s.replace('%',''); return n>=100?'done':n>0?'progress':'pending'; }
-  return 'pending';
+const s = norm(v);
+if(!s) return 'pending';
+if(/no aplica/.test(s)) return 'skip';
+if(/finaliz|termin|entregad|complet|listo|cerrad/.test(s)) return 'done';
+if(/demora|cotiza|espera|pausa|bloque|stand ?by|aprobaci/.test(s)) return 'wait';
+if(/proceso|fabrica|curso|ejecuci|revisi|ajuste/.test(s)) return 'progress';
+if(/^\d+%$/.test(s)){ const n = +s.replace('%',''); return n>=100?'done':n>0?'progress':'pending'; }
+return 'pending';
 }
 
 /* ============ Lectura de la hoja ============ */
 function findCol(head, patterns){ for(const p of patterns){ const i = head.findIndex(h => p.test(norm(h))); if(i>=0) return i; } return -1; }
 function readSheet(name, rows){
-  const cfg = AREAS[name]; if(!cfg || !rows) return [];
-  const hr = rows.findIndex((r,i) => i<60 && r.some(c => norm(c)==='estado'));
-  if(hr<0) return [];
-  const head = rows[hr].map(h => String(h).replace(/\s+/g,' ').trim());
-  const C = {
-    codigo: findCol(head,[/^codigo$/]),
-    titulo: findCol(head,[/^actividad pendiente/,/^nombre de tienda/,/^manual/,/^mantenimientos?/,/^proyecto$/,/^mueble/]),
-    proyecto: cfg.porProyecto ? findCol(head,[/^proyecto$/]) : -1,
-    pais: findCol(head,[/pais$/,/^pais/]),
-    detalle: findCol(head,[/^en que consiste/,/^tipo de solicitud/,/^entregables/,/^ubicacion/]),
-    contratista: findCol(head,[/^contratista/,/^quien participa/]),
-    resp: findCol(head,[/^responsable/]),
-    estado: findCol(head,[/^estado$/]),
-    inicio: findCol(head,[/^fecha inicio/]),
-    fin: findCol(head,[/^fecha fin/]),
-    plan: findCol(head,[/^fecha plan/,/^fin original/]),
-    real: findCol(head,[/^fecha real/,/^fin actual/]),
-    reprog: findCol(head,[/^reprogramacion/]),
-    causa: findCol(head,[/^causa/]),
-    motivo: findCol(head,[/^motivo/]),
-    etapa: findCol(head,[/^etapa/]),
-    obs: findCol(head,[/^observacion/,/^comentarios/]),
-    link: findCol(head,[/^link/])
-  };
-  const costCols = head.map((h,i)=>[h,i]).filter(([h]) => /costo|valor total/.test(norm(h)));
-  const get = (r,i) => i>=0 ? String(r[i] ?? '').trim() : '';
-  const out = [];
-  rows.slice(hr+1).forEach((r,k) => {
-    const titulo = get(r,C.titulo), estadoTxt = get(r,C.estado);
-    if(!titulo || /^total$/i.test(titulo)) return;
-    const base = baseStatus(estadoTxt); if(base==='skip') return;
-    const inicio = parseDate(get(r,C.inicio)), fin = parseDate(get(r,C.fin));
-    let plan = parseDate(get(r,C.plan)), real = parseDate(get(r,C.real));
-    if(!plan && base!=='done' && fin) plan = fin;
-    if(!real && base==='done' && fin) real = fin;
-    let status = base, delay = null;
-    if(base==='done'){ if(plan && real) delay = days(real,plan); }
-    else if(plan){ const left = days(plan,today); if(left<0){ status='late'; delay=-left; } else if(left<=RIESGO_DIAS && base!=='wait') status='risk'; }
-    let proyecto = cfg.porProyecto ? get(r,C.proyecto) : '';
-    proyecto = proyecto.replace(/^proyecto\s*[\d.]+\s*[·\-:]\s*/i,'');
-    out.push({
-      id: name+'#'+(hr+2+k), hoja:name, area:cfg.area,
-      grupo: cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area,
-      codigo: get(r,C.codigo), titulo, pais:get(r,C.pais), detalle:get(r,C.detalle), contratista:get(r,C.contratista),
-      resp:get(r,C.resp), estadoTxt: estadoTxt||'Sin estado', base, status, inicio, plan, real, delay,
-      reprog:get(r,C.reprog), causa:get(r,C.causa), motivo:get(r,C.motivo), etapa:get(r,C.etapa), obs:get(r,C.obs), link:get(r,C.link),
-      costos: costCols.map(([h,i]) => [h, get(r,i)]).filter(([,v]) => v)
-    });
-  });
-  return out;
+const cfg = AREAS[name]; if(!cfg || !rows) return [];
+const hr = rows.findIndex((r,i) => i<60 && r.some(c => norm(c)==='estado'));
+if(hr<0) return [];
+const head = rows[hr].map(h => String(h).replace(/\s+/g,' ').trim());
+const C = {
+codigo: findCol(head,[/^codigo$/]),
+titulo: findCol(head,[/^actividad pendiente/,/^nombre de tienda/,/^manual/,/^mantenimientos?/,/^proyecto$/,/^mueble/]),
+proyecto: cfg.porProyecto ? findCol(head,[/^proyecto$/]) : -1,
+resp: findCol(head,[/^responsable/]),
+estado: findCol(head,[/^estado$/]),
+inicio: findCol(head,[/^fecha inicio/]),
+fin: findCol(head,[/^fecha fin/]),
+plan: findCol(head,[/^fecha plan/,/^fin original/]),
+real: findCol(head,[/^fecha real/,/^fin actual/]),
+causa: findCol(head,[/^causa/]),
+retraso: findCol(head,[/^observacion retraso/,/^motivo/]),
+desc: findCol(head,[/^descripcion del estado/,/^observaciones?$/,/^comentarios/]),
+link: findCol(head,[/^link/])
+};
+const costCols = head.map((h,i)=>[h,i]).filter(([h]) => /costo|valor total/.test(norm(h)));
+const get = (r,i) => i>=0 ? String(r[i] ?? '').trim() : '';
+/* Resto de columnas de la hoja: se muestran con su mismo nombre para que la página y la hoja coincidan */
+const usadas = new Set([...Object.values(C), ...costCols.map(([,i])=>i)]);
+const body = rows.slice(hr+1);
+const extraCols = head.map((h,i)=>[h,i]).filter(([h,i]) => h && h!=='-' && !usadas.has(i) && !IGNORAR.test(norm(h)) &&
+!body.every(r => /^(true|false|verdadero|falso)?$/i.test(String(r[i] ?? '').trim())));
+const out = [];
+rows.slice(hr+1).forEach((r,k) => {
+const titulo = get(r,C.titulo), estadoTxt = get(r,C.estado);
+if(!titulo || /^total$/i.test(titulo)) return;
+const base = baseStatus(estadoTxt); if(base==='skip') return;
+const inicio = parseDate(get(r,C.inicio)), fin = parseDate(get(r,C.fin));
+let plan = parseDate(get(r,C.plan)), real = parseDate(get(r,C.real));
+if(!plan && base!=='done' && fin) plan = fin;
+if(!real && base==='done' && fin) real = fin;
+let status = base, delay = null;
+if(base==='done'){ if(plan && real) delay = days(real,plan); }
+else if(plan){ const left = days(plan,today); if(left<0){ status='late'; delay=-left; } else if(left<=RIESGO_DIAS && base!=='wait') status='risk'; }
+let proyecto = cfg.porProyecto ? get(r,C.proyecto) : '';
+proyecto = proyecto.replace(/^proyecto\s*[\d.]+\s*[·\-:]\s*/i,'');
+out.push({
+id: name+'#'+(hr+2+k), hoja:name, area:cfg.area,
+grupo: cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area,
+codigo: get(r,C.codigo), titulo,
+resp:get(r,C.resp), estadoTxt: estadoTxt||'Sin estado', base, status, inicio, plan, real, delay,
+causa:get(r,C.causa), retraso:get(r,C.retraso), desc:get(r,C.desc), link:get(r,C.link),
+costos: costCols.map(([h,i]) => [h, get(r,i)]).filter(([,v]) => v),
+extras: extraCols.map(([h,i]) => [titleCase(h), get(r,i)])
+});
+});
+return out;
 }
 
 /* ============ Estado ============ */
@@ -411,188 +422,191 @@ const D = {chip:'all', resp:'Todos', q:''};
 let SORT = {k:'status', dir:1};
 
 function buildGroups(){
-  const m = new Map();
-  ITEMS.forEach(t => { if(!m.has(t.grupo)) m.set(t.grupo,{nombre:t.grupo, area:t.area, items:[]}); m.get(t.grupo).items.push(t); });
-  GROUPS = [...m.values()].map(g => {
-    const pre = {}; g.items.forEach(t => { const p = (t.codigo.match(/^[A-Z]+/)||[''])[0]; if(p) pre[p]=(pre[p]||0)+1; });
-    const sig = Object.entries(pre).sort((a,b)=>b[1]-a[1])[0]?.[0] || '';
-    return {...g, sig, slug: slug(g.nombre)};
-  });
+const m = new Map();
+ITEMS.forEach(t => { if(!m.has(t.grupo)) m.set(t.grupo,{nombre:t.grupo, area:t.area, items:[]}); m.get(t.grupo).items.push(t); });
+GROUPS = [...m.values()].map(g => {
+const pre = {}; g.items.forEach(t => { const p = (t.codigo.match(/^[A-Z]+/)||[''])[0]; if(p) pre[p]=(pre[p]||0)+1; });
+const sig = Object.entries(pre).sort((a,b)=>b[1]-a[1])[0]?.[0] || '';
+return {...g, sig, slug: slug(g.nombre)};
+});
 }
 function count(list){ const c = Object.fromEntries(ORDER.map(k=>[k,0])); list.forEach(t=>c[t.status]++); return c; }
 
 /* ============ Piezas comunes ============ */
 const dot = s => `<span class="dot c-${s}" aria-hidden="true"></span>`;
 function stateBlock(list, full){
-  const c = count(list), n = list.length || 1;
-  const keys = full ? ['done','progress','risk','wait','pending','late'] : ['done','progress','late'];
-  const open = c.progress + c.risk + c.wait;
-  const val = k => full ? c[k] : (k==='progress' ? open + c.pending : c[k]);
-  const lab = k => full ? ST[k].label : ({done:'Terminadas',progress:'Abiertas',late:'Atrasadas'})[k];
-  return `<div class="stack" role="img" aria-label="${ORDER.map(k=>ST[k].label+' '+c[k]).join(', ')}">${['done','progress','risk','wait','pending','late'].map(k=>c[k]?`<i style="width:${c[k]/n*100}%;background:${COLOR[k]}"></i>`:'').join('')}</div>
-  <div class="st-cols">${keys.map(k=>`<div><span class="k" style="color:${COLOR[k==='progress'&&!full?'progress':k]}">${lab(k)}</span><span class="v">${pct(val(k),list.length)}%</span><small>${val(k)} / ${list.length} tareas</small></div>`).join('')}</div>`;
+const c = count(list), n = list.length || 1;
+const keys = full ? ['done','progress','risk','wait','pending','late'] : ['done','progress','late'];
+const open = c.progress + c.risk + c.wait;
+const val = k => full ? c[k] : (k==='progress' ? open + c.pending : c[k]);
+const lab = k => full ? ST[k].label : ({done:'Terminadas',progress:'Abiertas',late:'Atrasadas'})[k];
+return `<div class="stack" role="img" aria-label="${ORDER.map(k=>ST[k].label+' '+c[k]).join(', ')}">${['done','progress','risk','wait','pending','late'].map(k=>c[k]?`<i style="width:${c[k]/n*100}%;background:${COLOR[k]}"></i>`:'').join('')}</div>
+<div class="st-cols">${keys.map(k=>`<div><span class="k" style="color:${COLOR[k==='progress'&&!full?'progress':k]}">${lab(k)}</span><span class="v">${pct(val(k),list.length)}%</span><small>${val(k)} / ${list.length} tareas</small></div>`).join('')}</div>`;
 }
 function metric(label, a, b, color, sub){
-  return `<div class="mrow"><div class="lbl"><span>${label}</span><b style="color:${color}">${pct(a,b)}%</b></div><div class="bar"><i style="width:${pct(a,b)}%;background:${color}"></i></div><small>${sub ?? `${a} / ${b} tareas`}</small></div>`;
+return `<div class="mrow"><div class="lbl"><span>${label}</span><b style="color:${color}">${pct(a,b)}%</b></div><div class="bar"><i style="width:${pct(a,b)}%;background:${color}"></i></div><small>${sub ?? `${a} / ${b} tareas`}</small></div>`;
 }
 
 /* ============ Portada ============ */
 function viewHome(){
-  const areas = ['Todas', ...new Set(GROUPS.map(g=>g.area))];
-  const gs = GROUPS.filter(g => HOME.area==='Todas' || g.area===HOME.area);
-  const all = gs.flatMap(g=>g.items); const c = count(all);
-  const delayed = all.filter(t => t.status==='late' || (t.status==='done' && t.delay>0));
-  $('#view').innerHTML = `
-    <div class="hero"><h2>Cómo van los proyectos del área.</h2><p>Mira las tareas de cada persona o entra a un proyecto para ver fechas y el motivo de cada cambio.</p></div>
-    <div class="people-h" style="margin-top:0"><h2>Tareas y responsables</h2><p>Elige una persona para ver sus tareas del mes y sus proyectos.</p></div>
-    <div class="people">${PEOPLE.map(pp=>{ const its = personItems(pp.k); const open = its.filter(t=>t.status!=='done').length; const late = its.filter(t=>t.status==='late').length;
-      return `<button class="person" type="button" data-go="#/r/${pp.k}" style="--tint:${pp.c}"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span><span><b>${pp.n}</b><span>${open} abiertas${late?` · <span class="late">${late} atrasadas</span>`:''}</span></span></button>`; }).join('')}</div>
-    <div style="height:28px"></div>
-    <button class="band" type="button" data-go="#/todas">
-      <div><b>Resumen del área</b><span>Ver todas las tareas</span></div>
-      <div class="nums">
-        <div><strong>${all.length}</strong><em>tareas</em></div>
-        <div><strong>${gs.length}</strong><em>proyectos</em></div>
-        <div><strong style="color:var(--done)">${pct(c.done,all.length)}%</strong><em>terminado</em></div>
-        <div><strong style="color:var(--late)">${c.late}</strong><em>atrasadas</em></div>
-        <span class="arrow" aria-hidden="true">›</span>
-      </div>
-    </button>
-    <div class="filterbar">
-      <div class="field"><label for="fArea">Área</label>
-        <select class="sel" id="fArea">${areas.map(a=>`<option ${HOME.area===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
-      <button class="btn primary" type="button" data-go="#/todas">Ver todas las tareas</button>
-      <button class="btn" type="button" id="fClear">Limpiar filtros</button>
-      <span class="count">${gs.length} proyectos</span>
-    </div>
-    <p class="meta">Corte actualizado: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'} · Conexión en vivo con la hoja del equipo</p>
-    <p class="siglas">${GROUPS.filter(g=>g.sig).map(g=>`<span><b>${esc(g.sig)}</b>${esc(g.nombre)}</span>`).join('')}</p>
-    <h2 class="eyebrow">Proyectos</h2>
-    <p class="lead">Selecciona una tarjeta para ver sus tareas, fechas y motivos de cambio.</p>
-    <div class="grid">
-      ${gs.map(card).join('')}
-      <button class="pc pain" type="button" data-go="#/dolor">
-        <div class="pc-top"><span class="tag">Seguimiento</span></div>
-        <h3>Puntos de dolor</h3>
-        <div class="big">${delayed.length}</div><div class="big-l">tareas con retraso</div>
-        <p class="desc">Qué se retrasa, cuánto y si la causa fue del equipo o de un tercero.</p>
-        <div class="pc-foot"><span>Ver análisis ↗</span></div>
-      </button>
-    </div>`;
-  $('#fArea').onchange = e => { HOME.area = e.target.value; viewHome(); };
-  $('#fClear').onclick = () => { HOME.area = 'Todas'; viewHome(); };
+const areas = ['Todas', ...new Set(GROUPS.map(g=>g.area))];
+const gs = GROUPS.filter(g => HOME.area==='Todas' || g.area===HOME.area);
+const all = gs.flatMap(g=>g.items); const c = count(all);
+const delayed = all.filter(t => t.status==='late' || (t.status==='done' && t.delay>0));
+$('#view').innerHTML = `
+<div class="hero"><h2>Cómo van los proyectos del área.</h2><p>Mira las tareas de cada persona o entra a un proyecto para ver fechas y el motivo de cada cambio.</p></div>
+<div class="people-h" style="margin-top:0"><h2>Tareas y responsables</h2><p>Elige una persona para ver sus tareas del mes y sus proyectos.</p></div>
+<div class="people">${PEOPLE.map(pp=>{ const its = personItems(pp.k); const open = its.filter(t=>t.status!=='done').length; const late = its.filter(t=>t.status==='late').length;
+return `<button class="person" type="button" data-go="#/r/${pp.k}" style="--tint:${pp.c}">${avatar(pp)}<span><b>${pp.n}</b><span>${open} abiertas${late?` · <span class="late">${late} atrasadas</span>`:''}</span></span></button>`; }).join('')}</div>
+<div style="height:28px"></div>
+<button class="band" type="button" data-go="#/todas">
+<div><b>Resumen del área</b><span>Ver todas las tareas</span></div>
+<div class="nums">
+<div><strong>${all.length}</strong><em>tareas</em></div>
+<div><strong>${gs.length}</strong><em>proyectos</em></div>
+<div><strong style="color:var(--done)">${pct(c.done,all.length)}%</strong><em>terminado</em></div>
+<div><strong style="color:var(--late)">${c.late}</strong><em>atrasadas</em></div>
+<span class="arrow" aria-hidden="true">›</span>
+</div>
+</button>
+<div class="filterbar">
+<div class="field"><label for="fArea">Área</label>
+<select class="sel" id="fArea">${areas.map(a=>`<option ${HOME.area===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
+<button class="btn primary" type="button" data-go="#/todas">Ver todas las tareas</button>
+<button class="btn" type="button" id="fClear">Limpiar filtros</button>
+<span class="count">${gs.length} proyectos</span>
+</div>
+<p class="meta">Corte actualizado: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'} · Conexión en vivo con la hoja del equipo</p>
+<p class="siglas">${GROUPS.filter(g=>g.sig).map(g=>`<span><b>${esc(g.sig)}</b>${esc(g.nombre)}</span>`).join('')}</p>
+<h2 class="eyebrow">Proyectos</h2>
+<p class="lead">Selecciona una tarjeta para ver sus tareas, fechas y motivos de cambio.</p>
+<div class="grid">
+${gs.map(card).join('')}
+<button class="pc pain" type="button" data-go="#/dolor">
+<div class="pc-top"><span class="tag">Seguimiento</span></div>
+<h3>Puntos de dolor</h3>
+<div class="big">${delayed.length}</div><div class="big-l">tareas con retraso</div>
+<p class="desc">Qué se retrasa, cuánto y si la causa fue del equipo o de un tercero.</p>
+<div class="pc-foot"><span>Ver análisis ↗</span></div>
+</button>
+</div>`;
+$('#fArea').onchange = e => { HOME.area = e.target.value; viewHome(); };
+$('#fClear').onclick = () => { HOME.area = 'Todas'; viewHome(); };
 }
 function card(g, who){
-  const c = count(g.items), n = g.items.length;
-  const pp = who ? PEOPLE.find(x=>x.k===who) : null;
-  const open = n - c.done;
-  const codes = g.items.map(t=>t.codigo).filter(Boolean).sort();
-  const desc = [c.late?`${c.late} atrasadas`:'', c.risk?`${c.risk} en riesgo`:'', c.wait?`${c.wait} en espera`:'', open?`${open} abiertas`:'todo terminado'].filter(Boolean).join(' · ');
-  return `<button class="pc${pp?' tinted':''}" type="button" data-go="#/p/${g.slug}${who?'/'+who:''}"${pp?` style="--tint:${pp.c}"`:''}>
-    <div class="pc-top">${pp?`<span class="tag who">${pp.n}</span>`:''}<span class="tag">${esc(g.area)}</span></div>
-    <h3>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}<span>${esc(g.nombre)}</span></h3>
-    <div class="big">${n}</div><div class="big-l">tareas${codes.length?` · ${esc(codes[0])} a ${esc(codes[codes.length-1])}`:''}</div>
-    <p class="desc">${esc(desc)}.</p>
-    ${metric('Terminadas', c.done, n, 'var(--blue)')}
-    ${metric('Sin atraso', n - c.late, n, 'var(--green)')}
-    <div class="st-title">Estado de las tareas</div>
-    ${stateBlock(g.items,false)}
-    <div class="pc-foot"><span>Ver tareas ↗</span></div>
-  </button>`;
+const c = count(g.items), n = g.items.length;
+const pp = who ? PEOPLE.find(x=>x.k===who) : null;
+const open = n - c.done;
+const codes = g.items.map(t=>t.codigo).filter(Boolean).sort();
+const desc = [c.late?`${c.late} atrasadas`:'', c.risk?`${c.risk} en riesgo`:'', c.wait?`${c.wait} en espera`:'', open?`${open} abiertas`:'todo terminado'].filter(Boolean).join(' · ');
+return `<button class="pc${pp?' tinted':''}" type="button" data-go="#/p/${g.slug}${who?'/'+who:''}"${pp?` style="--tint:${pp.c}"`:''}>
+<div class="pc-top">${pp?`<span class="tag who">${pp.n}</span>`:''}<span class="tag">${esc(g.area)}</span></div>
+<h3>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}<span>${esc(g.nombre)}</span></h3>
+<div class="big">${n}</div><div class="big-l">tareas${codes.length?` · ${esc(codes[0])} a ${esc(codes[codes.length-1])}`:''}</div>
+<p class="desc">${esc(desc)}.</p>
+${metric('Terminadas', c.done, n, 'var(--blue)')}
+${metric('Sin atraso', n - c.late, n, 'var(--green)')}
+<div class="st-title">Estado de las tareas</div>
+${stateBlock(g.items,false)}
+<div class="pc-foot"><span>Ver tareas ↗</span></div>
+</button>`;
 }
 
 /* ============ Detalle de proyecto ============ */
 function viewDetail(g, who){
-  const wp = who ? PEOPLE.find(x=>x.k===who) : null;
-  if(wp) D.resp = wp.n;
-  const list = g.items, n = list.length, c = count(list);
-  const resps = ['Todos', ...[...new Set(list.flatMap(t => t.resp.split(/,|\by\b|\//).map(s=>s.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'es'))];
-  const eq = list.filter(t=>norm(t.causa)==='equipo').length, te = list.filter(t=>norm(t.causa)==='tercero').length;
-  const chips = [['all','Todas',n,''],['late','Atrasadas',c.late,'bad'],['risk','En riesgo',c.risk,''],['wait','En espera',c.wait,''],['progress','En proceso',c.progress,''],['pending','Pendientes',c.pending,''],['done','Terminadas',c.done,'ok'],['equipo','Causa: equipo',eq,''],['tercero','Causa: tercero',te,'']];
-  const R = 46, L = 2*Math.PI*R, p = pct(c.done,n);
-  const hasCost = list.some(t=>t.costos.length);
-  $('#view').innerHTML = `
-    <div class="d-top"><button class="back" type="button" data-go="${wp?'#/r/'+wp.k:'#/'}">‹ ${wp?wp.n:'Resumen'}</button>
-      <p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
-    <div class="panel">
-      <div class="d-head">
-        <div><div class="crumb">${esc(g.area)}${wp?` · <span class="whopill" style="--tint:${wp.c}"><i></i>Tareas de ${wp.n}</span>`:''}</div><h2>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}${esc(g.nombre)}</h2></div>
-        <div class="tot">Tareas del proyecto<b>${n}</b></div>
-      </div>
-      <div class="kpi-box">
-        <div class="ring">
-          <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="${p}% terminado"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#F2F2F7" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--done)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">${p}<tspan font-size="14">%</tspan></text></svg>
-          <div><div class="eb">Avance del proyecto</div><h3>${p===100?'Proyecto completo':c.late?'Con tareas atrasadas':'En curso'}</h3><p><b>${c.done} de ${n}</b> tareas terminadas</p><small>${c.late} atrasadas · ${c.risk} en riesgo · ${c.wait} en espera</small></div>
-        </div>
-        <div class="kbars">
-          ${metric('Terminadas', c.done, n, 'var(--blue)')}
-          ${metric('Sin atraso', n-c.late, n, 'var(--green)')}
-          ${metric('Con fecha plan', list.filter(t=>t.plan).length, n, 'var(--ink-3)')}
-        </div>
-      </div>
-      <p class="note">Atrasada: no está terminada y su fecha plan ya pasó. En riesgo: vence en ${RIESGO_DIAS} días o menos.</p>
-      <div class="d-state"><b style="font-size:13px">Estado de las tareas</b>${stateBlock(list,true)}</div>
-      <div class="toolbar">
-        <div class="field"><label for="dResp">Responsable</label><select class="sel" id="dResp">${resps.map(r=>`<option ${D.resp===r?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
-        <div class="field"><label for="dQ">Buscar</label><input class="search" id="dQ" type="search" placeholder="Código, tarea, país…" value="${esc(D.q)}"></div>
-        <span class="count" id="dCount"></span>
-      </div>
-      <div class="chips">${chips.map(([k,l,v,cl])=>`<button class="chip ${cl}" type="button" data-chip="${k}" aria-pressed="${D.chip===k}">${['late','risk','wait','progress','pending','done'].includes(k)?dot(k):''}${l} <b>${v}</b></button>`).join('')}</div>
-      <div class="reg"><b>Registro detallado</b><span>Toca un encabezado para ordenar y una fila para ver la ficha.</span></div>
-      <div class="twrap"><table id="tbl"></table></div>
-    </div>`;
-  $('#dResp').onchange = e => { D.resp = e.target.value; table(g, hasCost); };
-  $('#dQ').oninput = e => { D.q = e.target.value; table(g, hasCost); };
-  document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { D.chip = b.dataset.chip; document.querySelectorAll('[data-chip]').forEach(x=>x.setAttribute('aria-pressed', x===b)); table(g, hasCost); });
-  table(g, hasCost);
+const wp = who ? PEOPLE.find(x=>x.k===who) : null;
+if(wp) D.resp = wp.n;
+const list = g.items, n = list.length, c = count(list);
+const resps = ['Todos', ...[...new Set(list.flatMap(t => t.resp.split(/,|\by\b|\//).map(s=>s.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'es'))];
+const eq = list.filter(t=>norm(t.causa)==='equipo').length, te = list.filter(t=>norm(t.causa)==='tercero').length;
+const chips = [['all','Todas',n,''],['late','Atrasadas',c.late,'bad'],['risk','En riesgo',c.risk,''],['wait','En espera',c.wait,''],['progress','En proceso',c.progress,''],['pending','Pendientes',c.pending,''],['done','Terminadas',c.done,'ok'],['equipo','Causa: equipo',eq,''],['tercero','Causa: tercero',te,'']];
+const R = 46, L = 2*Math.PI*R, p = pct(c.done,n);
+const hasCost = list.some(t=>t.costos.length);
+$('#view').innerHTML = `
+<div class="d-top"><button class="back" type="button" data-go="${wp?'#/r/'+wp.k:'#/'}">‹ ${wp?wp.n:'Resumen'}</button>
+<p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
+<div class="panel">
+<div class="d-head">
+<div><div class="crumb">${esc(g.area)}${wp?` · <span class="whopill" style="--tint:${wp.c}"><i></i>Tareas de ${wp.n}</span>`:''}</div><h2>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}${esc(g.nombre)}</h2></div>
+<div class="tot">Tareas del proyecto<b>${n}</b></div>
+</div>
+<div class="kpi-box">
+<div class="ring">
+<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="${p}% terminado"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#F2F2F7" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--done)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">${p}<tspan font-size="14">%</tspan></text></svg>
+<div><div class="eb">Avance del proyecto</div><h3>${p===100?'Proyecto completo':c.late?'Con tareas atrasadas':'En curso'}</h3><p><b>${c.done} de ${n}</b> tareas terminadas</p><small>${c.late} atrasadas · ${c.risk} en riesgo · ${c.wait} en espera</small></div>
+</div>
+<div class="kbars">
+${metric('Terminadas', c.done, n, 'var(--blue)')}
+${metric('Sin atraso', n-c.late, n, 'var(--green)')}
+${metric('Con fecha plan', list.filter(t=>t.plan).length, n, 'var(--ink-3)')}
+</div>
+</div>
+<p class="note">Atrasada: no está terminada y su fecha plan ya pasó. En riesgo: vence en ${RIESGO_DIAS} días o menos.</p>
+<div class="d-state"><b style="font-size:13px">Estado de las tareas</b>${stateBlock(list,true)}</div>
+<div class="toolbar">
+<div class="field"><label for="dResp">Responsable</label><select class="sel" id="dResp">${resps.map(r=>`<option ${D.resp===r?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
+<div class="field"><label for="dQ">Buscar</label><input class="search" id="dQ" type="search" placeholder="Código, tarea, país…" value="${esc(D.q)}"></div>
+<span class="count" id="dCount"></span>
+</div>
+<div class="chips">${chips.map(([k,l,v,cl])=>`<button class="chip ${cl}" type="button" data-chip="${k}" aria-pressed="${D.chip===k}">${['late','risk','wait','progress','pending','done'].includes(k)?dot(k):''}${l} <b>${v}</b></button>`).join('')}</div>
+<div class="reg"><b>Registro detallado</b><span>Toca un encabezado para ordenar y una fila para ver la ficha.</span></div>
+<div class="twrap"><table id="tbl"></table></div>
+</div>`;
+$('#dResp').onchange = e => { D.resp = e.target.value; table(g, hasCost); };
+$('#dQ').oninput = e => { D.q = e.target.value; table(g, hasCost); };
+document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { D.chip = b.dataset.chip; document.querySelectorAll('[data-chip]').forEach(x=>x.setAttribute('aria-pressed', x===b)); table(g, hasCost); });
+table(g, hasCost);
 }
 function table(g, hasCost){
-  const q = norm(D.q);
-  const list = g.items.filter(t =>
-    (D.chip==='all' || t.status===D.chip || (D.chip==='equipo'&&norm(t.causa)==='equipo') || (D.chip==='tercero'&&norm(t.causa)==='tercero')) &&
-    (D.resp==='Todos' || norm(t.resp).includes(norm(D.resp))) &&
-    (!q || norm([t.codigo,t.titulo,t.resp,t.obs,t.motivo,t.pais,t.detalle,t.grupo].join(' ')).includes(q)));
-  const showGroup = g.multi;
-  const cols = [
-    {k:'codigo', t:'Código', v:t=>t.codigo||'~', h:t=>t.codigo?esc(t.codigo):'<span class="muted">—</span>', cls:'code'},
-    {k:'status', t:'Estado', v:t=>ORDER.indexOf(t.status), h:t=>`<span class="stl">${dot(t.status)}${ST[t.status].label}</span>`, cls:'st'},
-    {k:'etapa', t:'Etapa del proceso', v:t=>norm(t.etapa), h:t=>t.etapa?esc(t.etapa.slice(0,70)):'<span class="muted">—</span>', cls:'det'},
-    {k:'titulo', t:'Tarea', v:t=>norm(t.titulo), h:t=>esc(t.titulo), cls:'clip'},
-    ...(showGroup?[{k:'grupo', t:'Proyecto', v:t=>norm(t.grupo), h:t=>esc(t.grupo)}]:[]),
-    {k:'resp', t:'Responsable', v:t=>norm(t.resp), h:t=>t.resp?esc(t.resp):'<span class="muted">—</span>'},
-    {k:'detalle', t:'Detalle', v:t=>norm(t.pais+t.detalle), h:t=>esc([t.pais,t.detalle].filter(Boolean).join(' · ').slice(0,70)) || '<span class="muted">—</span>', cls:'det'},
-    {k:'inicio', t:'Inicio', v:t=>t.inicio?+t.inicio:Infinity, h:t=>fmt(t.inicio), cls:'nw'},
-    {k:'plan', t:'Fecha plan', v:t=>t.plan?+t.plan:Infinity, h:t=>fmt(t.plan), cls:'nw'},
-    {k:'real', t:'Fecha real / actual', v:t=>t.real?+t.real:Infinity, h:t=>fmt(t.real), cls:'nw'},
-    {k:'delay', t:'Diferencia', v:t=>t.delay ?? -Infinity, h:t=>t.delay===null?'<span class="muted">—</span>':(t.delay>0?'+'+t.delay+' d':t.delay+' d'), cls:t=>'delta'+(t.delay>0?' pos':'')},
-    {k:'crit', t:'Criterio de fecha', v:t=>crit(t)[0], h:t=>`<span>${crit(t)[1]}</span>`, cls:t=>'crit '+crit(t)[2]},
-    {k:'causa', t:'Causa', v:t=>norm(t.causa), h:t=>t.causa?esc(t.causa):'<span class="muted">—</span>'},
-    {k:'motivo', t:'Observación / por qué se retrasa', v:t=>norm(t.motivo||t.obs), h:t=>{ const x = t.motivo||t.obs; if(t.status==='late') return `<span class="why-cell">${x?esc(x.slice(0,110))+(x.length>110?'…':''):'Sin motivo registrado en la hoja'}</span>`; return esc(x.slice(0,90))+(x.length>90?'…':''); }, cls:'clip'},
-    ...(hasCost?[{k:'costo', t:'Costo', v:t=>t.costos.map(c=>c[1]).join(' '), h:t=>t.costos.map(c=>esc(c[1])).join('<br>')||'<span class="muted">—</span>'}]:[])
-  ];
-  const col = cols.find(c=>c.k===SORT.k) || cols[1];
-  list.sort((a,b)=>{ const x=col.v(a), y=col.v(b); return (x>y?1:x<y?-1:0)*SORT.dir || String(a.codigo).localeCompare(String(b.codigo)); });
-  $('#dCount').textContent = `${list.length} de ${g.items.length} tareas`;
-  $('#tbl').innerHTML = `<thead><tr>${cols.map(c=>`<th data-k="${c.k}" aria-sort="${SORT.k===c.k?(SORT.dir>0?'ascending':'descending'):'none'}">${c.t}${SORT.k===c.k?(SORT.dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead>
-  <tbody>${list.map(t=>`<tr class="row${t.status==='late'?' late':''}" data-id="${esc(t.id)}" tabindex="0">${cols.map(c=>`<td class="${typeof c.cls==='function'?c.cls(t):(c.cls||'')}">${c.h(t)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="muted" style="padding:24px">Sin tareas con estos filtros.</td></tr>`}</tbody>`;
-  $('#tbl').querySelectorAll('th').forEach(th => th.onclick = () => { SORT = {k:th.dataset.k, dir: SORT.k===th.dataset.k ? -SORT.dir : 1}; table(g, hasCost); });
-  $('#tbl').querySelectorAll('tr.row').forEach(tr => { tr.onclick = () => openSheet(tr.dataset.id); tr.onkeydown = e => { if(e.key==='Enter') openSheet(tr.dataset.id); }; });
+const q = norm(D.q);
+const list = g.items.filter(t =>
+(D.chip==='all' || t.status===D.chip || (D.chip==='equipo'&&norm(t.causa)==='equipo') || (D.chip==='tercero'&&norm(t.causa)==='tercero')) &&
+(D.resp==='Todos' || norm(t.resp).includes(norm(D.resp))) &&
+(!q || norm([t.codigo,t.titulo,t.resp,t.estadoTxt,t.desc,t.retraso,t.causa,t.grupo,...t.extras.map(e=>e[1])].join(' ')).includes(q)));
+const showGroup = g.multi;
+const cols = [
+{k:'codigo', t:'Código', v:t=>t.codigo||'~', h:t=>t.codigo?esc(t.codigo):'<span class="muted">—</span>', cls:'code'},
+{k:'status', t:'Estado', v:t=>ORDER.indexOf(t.status), h:t=>`<span class="stl">${dot(t.status)}${ST[t.status].label}</span>${norm(t.estadoTxt)!==norm(ST[t.status].label)?`<small class="st-sheet">${esc(t.estadoTxt)}</small>`:''}`, cls:'st'},
+{k:'desc', t:'Descripción del estado', v:t=>norm(t.desc), h:t=>t.desc?short(t.desc,90):'<span class="muted">—</span>', cls:'det'},
+{k:'titulo', t:'Tarea', v:t=>norm(t.titulo), h:t=>esc(t.titulo), cls:'clip'},
+...(showGroup?[{k:'grupo', t:'Proyecto', v:t=>norm(t.grupo), h:t=>esc(t.grupo)}]:[]),
+{k:'resp', t:'Responsable', v:t=>norm(t.resp), h:t=>t.resp?esc(t.resp):'<span class="muted">—</span>'},
+...(g.items.some(t=>t.inicio)?[{k:'inicio', t:'Inicio', v:t=>t.inicio?+t.inicio:Infinity, h:t=>fmt(t.inicio), cls:'nw'}]:[]),
+{k:'plan', t:'Fecha plan', v:t=>t.plan?+t.plan:Infinity, h:t=>fmt(t.plan), cls:'nw'},
+{k:'real', t:'Fecha real / actual', v:t=>t.real?+t.real:Infinity, h:t=>fmt(t.real), cls:'nw'},
+{k:'delay', t:'Diferencia', v:t=>t.delay ?? -Infinity, h:t=>t.delay===null?'<span class="muted">—</span>':(t.delay>0?'+'+t.delay+' d':t.delay+' d'), cls:t=>'delta'+(t.delay>0?' pos':'')},
+{k:'crit', t:'Criterio de fecha', v:t=>crit(t)[0], h:t=>`<span>${crit(t)[1]}</span>`, cls:t=>'crit '+crit(t)[2]},
+{k:'causa', t:'Causa del retraso', v:t=>norm(t.causa), h:t=>t.causa?esc(t.causa):'<span class="muted">—</span>'},
+{k:'retraso', t:'Observación retraso', v:t=>norm(t.retraso), h:t=>{ if(t.status==='late') return `<span class="why-cell">${t.retraso?short(t.retraso,110):'Sin observación de retraso en la hoja'}</span>`; return t.retraso?short(t.retraso,90):'<span class="muted">—</span>'; }, cls:'clip'},
+...(hasCost?[{k:'costo', t:'Costo', v:t=>t.costos.map(c=>c[1]).join(' '), h:t=>t.costos.map(c=>esc(c[1])).join('<br>')||'<span class="muted">—</span>'}]:[]),
+...(showGroup?[]:extraHeads(g.items).map(x=>({k:'x:'+x, t:esc(x), v:t=>norm(extra(t,x)), h:t=>{ const v = extra(t,x); return v?short(v,80):'<span class="muted">—</span>'; }, cls:'det'})))
+];
+const col = cols.find(c=>c.k===SORT.k) || cols[1];
+list.sort((a,b)=>{ const x=col.v(a), y=col.v(b); return (x>y?1:x<y?-1:0)*SORT.dir || String(a.codigo).localeCompare(String(b.codigo)); });
+$('#dCount').textContent = `${list.length} de ${g.items.length} tareas`;
+$('#tbl').innerHTML = `<thead><tr>${cols.map(c=>`<th data-k="${c.k}" aria-sort="${SORT.k===c.k?(SORT.dir>0?'ascending':'descending'):'none'}">${c.t}${SORT.k===c.k?(SORT.dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead>
+<tbody>${list.map(t=>`<tr class="row${t.status==='late'?' late':''}" data-id="${esc(t.id)}" tabindex="0">${cols.map(c=>`<td class="${typeof c.cls==='function'?c.cls(t):(c.cls||'')}">${c.h(t)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="muted" style="padding:24px">Sin tareas con estos filtros.</td></tr>`}</tbody>`;
+$('#tbl').querySelectorAll('th').forEach(th => th.onclick = () => { SORT = {k:th.dataset.k, dir: SORT.k===th.dataset.k ? -SORT.dir : 1}; table(g, hasCost); });
+$('#tbl').querySelectorAll('tr.row').forEach(tr => { tr.onclick = () => openSheet(tr.dataset.id); tr.onkeydown = e => { if(e.key==='Enter') openSheet(tr.dataset.id); }; });
 }
+const extra = (t,x) => (t.extras.find(e=>e[0]===x)||['',''])[1];
+function extraHeads(items){ const seen = []; items.forEach(t=>t.extras.forEach(([h,v])=>{ if(v && !seen.includes(h)) seen.push(h); })); return seen; }
 function crit(t){
-  if(t.status==='late') return [0,'Atrasada','bad'];
-  if(t.status==='done' && t.delay>0) return [1,'Entregada tarde','bad'];
-  if(t.status==='done' && t.delay!==null) return [3,'A tiempo','ok'];
-  if(t.plan) return [2,'En plazo','ok'];
-  return [4,'Sin fecha','na'];
+if(t.status==='late') return [0,'Atrasada','bad'];
+if(t.status==='done' && t.delay>0) return [1,'Entregada tarde','bad'];
+if(t.status==='done' && t.delay!==null) return [3,'A tiempo','ok'];
+if(t.plan) return [2,'En plazo','ok'];
+return [4,'Sin fecha','na'];
 }
 
 /* ============ Responsables ============ */
 const PEOPLE = [
-  {k:'equipo', n:'Equipo', c:'#8FD3B6'},
-  {k:'nicolas', n:'Nicolás', c:'#F7BE8F'},
-  {k:'edwin', n:'Edwin', c:'#9CC3F0'},
-  {k:'byvi', n:'Byvi', c:'#C3A8F0'}
+{k:'equipo', n:'Equipo', c:'#8FD3B6', img:'img/equipo.jpg'},
+{k:'nicolas', n:'Nicolás', c:'#F7BE8F', img:'img/nicolas.jpg'},
+{k:'edwin', n:'Edwin', c:'#9CC3F0', img:'img/edwin.jpg'},
+{k:'byvi', n:'Byvi', c:'#C3A8F0', img:'img/byvi.jpg'}
 ];
+const avatar = pp => `<span class="avatar" style="background:${pp.c};--tint:${pp.c}">${pp.n[0]}${pp.img?`<img src="${pp.img}" alt="${pp.n}" loading="lazy" onerror="this.remove()">`:''}</span>`;
 const personItems = k => ITEMS.filter(t => norm(t.resp).split(/[^a-z]+/).includes(k));
 const ymKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const MES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -600,124 +614,124 @@ const ymLabel = k => k==='all' ? 'Todos los meses' : MES[+k.slice(5)-1]+' '+k.sl
 let MONTH = ymKey(today);
 function refDate(t){ return t.status==='done' ? (t.real||t.plan) : t.plan; }
 function viewPerson(k){
-  const pp = PEOPLE.find(x=>x.k===k); if(!pp) return viewHome();
-  const items = personItems(k), c = count(items);
-  const months = [...new Set(items.map(refDate).filter(Boolean).map(ymKey).concat(ymKey(today)))].sort();
-  if(MONTH!=='all' && !months.includes(MONTH)) MONTH = ymKey(today);
-  const cur = ymKey(today);
-  const inMonth = t => { const d = refDate(t); if(MONTH==='all') return true; if(!d) return false; if(ymKey(d)===MONTH) return true;
-    return MONTH===cur && t.status!=='done' && d < today; };
-  const list = items.filter(inMonth);
-  const open = list.filter(t=>t.status!=='done').sort((a,b)=>(a.plan||Infinity)-(b.plan||Infinity));
-  const done = list.filter(t=>t.status==='done').sort((a,b)=>(refDate(b)||0)-(refDate(a)||0));
-  const top = open.slice(0,6), rest = [...open.slice(6), ...done];
-  const noDate = items.filter(t=>t.status!=='done' && !t.plan).length;
-  const gmap = new Map(); items.forEach(t=>{ if(!gmap.has(t.grupo)) gmap.set(t.grupo,[]); gmap.get(t.grupo).push(t); });
-  const groups = [...gmap].map(([nombre,its]) => { const g = GROUPS.find(x=>x.nombre===nombre); return {...g, items:its}; });
-  $('#view').innerHTML = `
-    <div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button><p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
-    <div class="panel" style="--tint:${pp.c}">
-      <div class="p-head"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span>
-        <div><h2>${pp.n}</h2><p>Tareas y responsables</p></div>
-        <div class="p-kpis"><div><strong>${items.length}</strong><em>tareas</em></div><div><strong>${items.length-c.done}</strong><em>abiertas</em></div><div><strong style="color:var(--late)">${c.late}</strong><em>atrasadas</em></div><div><strong style="color:var(--done)">${pct(c.done,items.length)}%</strong><em>terminado</em></div></div>
-      </div>
-      <div class="month-bar">
-        <div><h3>${MONTH===cur?'Tareas de este mes':'Tareas de '+ymLabel(MONTH).toLowerCase()}</h3><p>Ordenadas por la fecha meta más cercana. Las rojas ya pasaron su fecha.</p></div>
-        <div class="field"><label for="pMes">Mes</label><select class="sel" id="pMes">${['all',...months].map(m=>`<option value="${m}" ${MONTH===m?'selected':''}>${ymLabel(m)}${m===cur?' (actual)':''}</option>`).join('')}</select></div>
-      </div>
-      <div class="rest-h">Las ${Math.min(6,top.length)||''} más cercanas a vencer</div>
-      <div class="near">${top.map(t=>nearItem(t,false)).join('') || '<p class="note">No hay tareas abiertas con fecha meta en este mes.</p>'}</div>
-      ${rest.length?`<div class="rest-h">Resto del mes</div><div class="rest">${rest.map(t=>nearItem(t,true)).join('')}</div>`:''}
-      ${noDate?`<p class="note">${noDate} tareas abiertas no tienen fecha meta, por eso no aparecen en el mes. Están en sus proyectos, abajo.</p>`:''}
-    </div>
-    <h2 class="eyebrow"><span class="whopill" style="--tint:${pp.c};font-size:inherit;padding:2px 14px"><i></i>Proyectos de ${pp.n}</span></h2>
-    <p class="lead">Solo con las tareas de ${pp.n}. Entra a un proyecto para ver su tabla.</p>
-    <div class="grid">${groups.map(g=>card(g,k)).join('')}</div>`;
-  $('#pMes').onchange = e => { MONTH = e.target.value; viewPerson(k); };
-  document.querySelectorAll('.ni[data-id]').forEach(b => b.onclick = () => openSheet(b.dataset.id));
+const pp = PEOPLE.find(x=>x.k===k); if(!pp) return viewHome();
+const items = personItems(k), c = count(items);
+const months = [...new Set(items.map(refDate).filter(Boolean).map(ymKey).concat(ymKey(today)))].sort();
+if(MONTH!=='all' && !months.includes(MONTH)) MONTH = ymKey(today);
+const cur = ymKey(today);
+const inMonth = t => { const d = refDate(t); if(MONTH==='all') return true; if(!d) return false; if(ymKey(d)===MONTH) return true;
+return MONTH===cur && t.status!=='done' && d < today; };
+const list = items.filter(inMonth);
+const open = list.filter(t=>t.status!=='done').sort((a,b)=>(a.plan||Infinity)-(b.plan||Infinity));
+const done = list.filter(t=>t.status==='done').sort((a,b)=>(refDate(b)||0)-(refDate(a)||0));
+const top = open.slice(0,6), rest = [...open.slice(6), ...done];
+const noDate = items.filter(t=>t.status!=='done' && !t.plan).length;
+const gmap = new Map(); items.forEach(t=>{ if(!gmap.has(t.grupo)) gmap.set(t.grupo,[]); gmap.get(t.grupo).push(t); });
+const groups = [...gmap].map(([nombre,its]) => { const g = GROUPS.find(x=>x.nombre===nombre); return {...g, items:its}; });
+$('#view').innerHTML = `
+<div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button><p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
+<div class="panel" style="--tint:${pp.c}">
+<div class="p-head">${avatar(pp)}
+<div><h2>${pp.n}</h2><p>Tareas y responsables</p></div>
+<div class="p-kpis"><div><strong>${items.length}</strong><em>tareas</em></div><div><strong>${items.length-c.done}</strong><em>abiertas</em></div><div><strong style="color:var(--late)">${c.late}</strong><em>atrasadas</em></div><div><strong style="color:var(--done)">${pct(c.done,items.length)}%</strong><em>terminado</em></div></div>
+</div>
+<div class="month-bar">
+<div><h3>${MONTH===cur?'Tareas de este mes':'Tareas de '+ymLabel(MONTH).toLowerCase()}</h3><p>Ordenadas por la fecha meta más cercana. Las rojas ya pasaron su fecha.</p></div>
+<div class="field"><label for="pMes">Mes</label><select class="sel" id="pMes">${['all',...months].map(m=>`<option value="${m}" ${MONTH===m?'selected':''}>${ymLabel(m)}${m===cur?' (actual)':''}</option>`).join('')}</select></div>
+</div>
+<div class="rest-h">Las ${Math.min(6,top.length)||''} más cercanas a vencer</div>
+<div class="near">${top.map(t=>nearItem(t,false)).join('') || '<p class="note">No hay tareas abiertas con fecha meta en este mes.</p>'}</div>
+${rest.length?`<div class="rest-h">Resto del mes</div><div class="rest">${rest.map(t=>nearItem(t,true)).join('')}</div>`:''}
+${noDate?`<p class="note">${noDate} tareas abiertas no tienen fecha meta, por eso no aparecen en el mes. Están en sus proyectos, abajo.</p>`:''}
+</div>
+<h2 class="eyebrow"><span class="whopill" style="--tint:${pp.c};font-size:inherit;padding:2px 14px"><i></i>Proyectos de ${pp.n}</span></h2>
+<p class="lead">Solo con las tareas de ${pp.n}. Entra a un proyecto para ver su tabla.</p>
+<div class="grid">${groups.map(g=>card(g,k)).join('')}</div>`;
+$('#pMes').onchange = e => { MONTH = e.target.value; viewPerson(k); };
+document.querySelectorAll('.ni[data-id]').forEach(b => b.onclick = () => openSheet(b.dataset.id));
 }
 function nearItem(t, small){
-  const left = t.plan ? days(t.plan,today) : null;
-  let color='var(--progress)', w=8, when='Sin fecha', sub='';
-  if(t.status==='done'){ color='var(--done)'; w=100; when='Terminada'; sub=t.real?fmt(t.real):''; }
-  else if(left!==null){
-    if(left<0){ color='var(--late)'; w=100; when=`Vencida hace ${-left} ${-left===1?'día':'días'}`; }
-    else { w = Math.max(6, Math.min(100, 100 - left/30*100)); color = left<=RIESGO_DIAS ? 'var(--wait)' : 'var(--progress)'; when = left===0 ? 'Vence hoy' : `Vence en ${left} ${left===1?'día':'días'}`; }
-    sub = 'Meta '+fmt(t.plan);
-  }
-  const late = t.status==='late';
-  const why = t.motivo || t.obs;
-  return `<button class="ni${late?' is-late':''}${t.status==='done'?' is-done':''}" type="button" data-id="${esc(t.id)}">
-    <span><span class="t">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="g">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span><span class="meta2"><span class="pill2">${dot(t.status)}Estado: <b>${esc(t.estadoTxt)}</b></span><span class="pill2${t.etapa?'':' empty-st'}">Etapa: ${t.etapa?`<b>${esc(t.etapa)}</b>`:'sin registrar'}</span></span></span>
-    <span class="track" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span>
-    <span class="when">${when}<small>${sub}</small></span>
-    ${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):'Sin motivo registrado. Agrégalo en «Motivo del cambio de fecha» en la hoja.'}${t.causa?` · Causa: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
-  </button>`;
+const left = t.plan ? days(t.plan,today) : null;
+let color='var(--progress)', w=8, when='Sin fecha', sub='';
+if(t.status==='done'){ color='var(--done)'; w=100; when='Terminada'; sub=t.real?fmt(t.real):''; }
+else if(left!==null){
+if(left<0){ color='var(--late)'; w=100; when=`Vencida hace ${-left} ${-left===1?'día':'días'}`; }
+else { w = Math.max(6, Math.min(100, 100 - left/30*100)); color = left<=RIESGO_DIAS ? 'var(--wait)' : 'var(--progress)'; when = left===0 ? 'Vence hoy' : `Vence en ${left} ${left===1?'día':'días'}`; }
+sub = 'Meta '+fmt(t.plan);
+}
+const late = t.status==='late';
+const why = t.retraso;
+return `<button class="ni${late?' is-late':''}${t.status==='done'?' is-done':''}" type="button" data-id="${esc(t.id)}">
+<span><span class="t">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="g">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span><span class="meta2"><span class="pill2">${dot(t.status)}Estado: <b>${esc(t.estadoTxt)}</b></span></span>${t.desc?`<span class="desc-st">${esc(t.desc)}</span>`:'<span class="desc-st empty-st">Sin descripción del estado</span>'}</span>
+<span class="track" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span>
+<span class="when">${when}<small>${sub}</small></span>
+${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):'Sin observación. Agrégala en «Observación retraso» en la hoja.'}${t.causa?` · Causa: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
+</button>`;
 }
 
 /* ============ Puntos de dolor ============ */
 function viewPain(){
-  const all = ITEMS;
-  const delayed = all.filter(t => t.status==='late' || (t.status==='done' && t.delay>0));
-  const eq = delayed.filter(t=>norm(t.causa)==='equipo').length, te = delayed.filter(t=>norm(t.causa)==='tercero').length, nd = delayed.length-eq-te;
-  const avg = delayed.length ? Math.round(delayed.reduce((s,t)=>s+t.delay,0)/delayed.length) : 0;
-  const measured = all.filter(t=>t.status==='done'&&t.delay!==null), onTime = measured.filter(t=>t.delay<=0).length;
-  const by = GROUPS.map(g=>{const c=count(g.items);return {g, late:c.late, risk:c.risk, wait:c.wait}}).filter(o=>o.late||o.risk||o.wait).sort((a,b)=>b.late-a.late||(b.risk+b.wait)-(a.risk+a.wait));
-  const max = Math.max(1,...by.map(o=>o.late+o.risk+o.wait));
-  const tot = delayed.length||1;
-  $('#view').innerHTML = `
-    <div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button><p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
-    <div class="panel">
-      <div class="d-head"><div><div class="crumb">Seguimiento</div><h2>Puntos de dolor</h2></div><div class="tot">Tareas con retraso<b>${delayed.length}</b></div></div>
-      <div class="pgrid">
-        <div class="kpi-box" style="display:block;margin:0">
-          <b>¿De quién depende el retraso?</b>
-          <div class="cause">${eq?`<div style="flex:${eq};background:var(--accent)">${pct(eq,tot)}%</div>`:''}${te?`<div style="flex:${te};background:var(--progress)">${pct(te,tot)}%</div>`:''}${nd?`<div style="flex:${nd};background:#D1D1D6;color:var(--ink)">${pct(nd,tot)}%</div>`:''}</div>
-          <div class="leg"><span><i style="background:var(--accent)"></i>Equipo ${eq}</span><span><i style="background:var(--progress)"></i>Tercero ${te}</span><span><i style="background:#D1D1D6"></i>Sin causa registrada ${nd}</span></div>
-          <div class="kp3"><div><b>${avg}</b><span>días de retraso promedio</span></div><div><b>${measured.length?pct(onTime,measured.length)+'%':'—'}</b><span>entregadas a tiempo (de ${measured.length} medidas)</span></div><div><b>${pct(all.filter(t=>t.plan).length,all.length)}%</b><span>tareas con fecha plan</span></div></div>
-          ${nd?`<p class="note">Llenar «Causa del retraso» y «Motivo del cambio de fecha» en la hoja completa este análisis.</p>`:''}
-        </div>
-        <div class="kpi-box" style="display:block;margin:0">
-          <b>Dónde se acumulan</b>
-          ${by.slice(0,9).map(o=>`<div class="hrow"><span>${o.g.sig?`<b>${esc(o.g.sig)}</b> `:''}${esc(o.g.nombre)}</span><div class="bar">${o.late?`<i style="width:${o.late/max*100}%;background:var(--late)"></i>`:''}${o.risk?`<i style="width:${o.risk/max*100}%;background:var(--risk)"></i>`:''}${o.wait?`<i style="width:${o.wait/max*100}%;background:var(--wait)"></i>`:''}</div><span class="n">${o.late+o.risk+o.wait}</span></div>`).join('') || '<p class="note">Nada acumulado.</p>'}
-          <div class="leg"><span><i style="background:var(--late)"></i>Atrasadas</span><span><i style="background:var(--risk)"></i>En riesgo</span><span><i style="background:var(--wait)"></i>En espera</span></div>
-        </div>
-      </div>
-      <div class="reg"><b>Mayores retrasos</b><span>Ordenados por días de diferencia.</span></div>
-      <div class="twrap"><table id="tbl"></table></div>
-    </div>`;
-  const g = {items: delayed, multi:true};
-  SORT = {k:'delay', dir:-1};
-  D.chip='all'; D.resp='Todos'; D.q='';
-  const dc = document.createElement('span'); dc.id='dCount'; dc.hidden=true; document.body.appendChild(dc);
-  table(g, false); dc.remove();
+const all = ITEMS;
+const delayed = all.filter(t => t.status==='late' || (t.status==='done' && t.delay>0));
+const eq = delayed.filter(t=>norm(t.causa)==='equipo').length, te = delayed.filter(t=>norm(t.causa)==='tercero').length, nd = delayed.length-eq-te;
+const avg = delayed.length ? Math.round(delayed.reduce((s,t)=>s+t.delay,0)/delayed.length) : 0;
+const measured = all.filter(t=>t.status==='done'&&t.delay!==null), onTime = measured.filter(t=>t.delay<=0).length;
+const by = GROUPS.map(g=>{const c=count(g.items);return {g, late:c.late, risk:c.risk, wait:c.wait}}).filter(o=>o.late||o.risk||o.wait).sort((a,b)=>b.late-a.late||(b.risk+b.wait)-(a.risk+a.wait));
+const max = Math.max(1,...by.map(o=>o.late+o.risk+o.wait));
+const tot = delayed.length||1;
+$('#view').innerHTML = `
+<div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button><p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
+<div class="panel">
+<div class="d-head"><div><div class="crumb">Seguimiento</div><h2>Puntos de dolor</h2></div><div class="tot">Tareas con retraso<b>${delayed.length}</b></div></div>
+<div class="pgrid">
+<div class="kpi-box" style="display:block;margin:0">
+<b>¿De quién depende el retraso?</b>
+<div class="cause">${eq?`<div style="flex:${eq};background:var(--accent)">${pct(eq,tot)}%</div>`:''}${te?`<div style="flex:${te};background:var(--progress)">${pct(te,tot)}%</div>`:''}${nd?`<div style="flex:${nd};background:#D1D1D6;color:var(--ink)">${pct(nd,tot)}%</div>`:''}</div>
+<div class="leg"><span><i style="background:var(--accent)"></i>Equipo ${eq}</span><span><i style="background:var(--progress)"></i>Tercero ${te}</span><span><i style="background:#D1D1D6"></i>Sin causa registrada ${nd}</span></div>
+<div class="kp3"><div><b>${avg}</b><span>días de retraso promedio</span></div><div><b>${measured.length?pct(onTime,measured.length)+'%':'—'}</b><span>entregadas a tiempo (de ${measured.length} medidas)</span></div><div><b>${pct(all.filter(t=>t.plan).length,all.length)}%</b><span>tareas con fecha plan</span></div></div>
+${nd?`<p class="note">Llenar «Causa del retraso» y «Observación retraso» en la hoja completa este análisis.</p>`:''}
+</div>
+<div class="kpi-box" style="display:block;margin:0">
+<b>Dónde se acumulan</b>
+${by.slice(0,9).map(o=>`<div class="hrow"><span>${o.g.sig?`<b>${esc(o.g.sig)}</b> `:''}${esc(o.g.nombre)}</span><div class="bar">${o.late?`<i style="width:${o.late/max*100}%;background:var(--late)"></i>`:''}${o.risk?`<i style="width:${o.risk/max*100}%;background:var(--risk)"></i>`:''}${o.wait?`<i style="width:${o.wait/max*100}%;background:var(--wait)"></i>`:''}</div><span class="n">${o.late+o.risk+o.wait}</span></div>`).join('') || '<p class="note">Nada acumulado.</p>'}
+<div class="leg"><span><i style="background:var(--late)"></i>Atrasadas</span><span><i style="background:var(--risk)"></i>En riesgo</span><span><i style="background:var(--wait)"></i>En espera</span></div>
+</div>
+</div>
+<div class="reg"><b>Mayores retrasos</b><span>Ordenados por días de diferencia.</span></div>
+<div class="twrap"><table id="tbl"></table></div>
+</div>`;
+const g = {items: delayed, multi:true};
+SORT = {k:'delay', dir:-1};
+D.chip='all'; D.resp='Todos'; D.q='';
+const dc = document.createElement('span'); dc.id='dCount'; dc.hidden=true; document.body.appendChild(dc);
+table(g, false); dc.remove();
 }
 
 /* ============ Ficha ============ */
 let lastFocus = null;
 function openSheet(id){
-  const t = ITEMS.find(x=>x.id===id); if(!t) return;
-  lastFocus = document.activeElement;
-  const row = (k,v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
-  let why = '';
-  if(t.status==='late') why = `<div class="why"><b>Atrasada ${t.delay} días.</b> ${t.motivo?esc(t.motivo):'Falta registrar el motivo del cambio de fecha.'}${t.causa?`<br>Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
-  else if(t.status==='done' && t.delay>0) why = `<div class="why"><b>Entregada ${t.delay} días después de lo planeado.</b> ${esc(t.motivo)}${t.causa?` Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
-  else if(t.status==='done' && t.delay!==null) why = `<div class="why ok"><b>Entregada a tiempo.</b></div>`;
-  $('#sheetIn').innerHTML = `
-    <div class="sheet-top"><span class="stl">${dot(t.status)}${ST[t.status].label}</span><button class="linkbtn" id="close" type="button">Cerrar</button></div>
-    <h3 id="sheetTitle">${t.codigo?`<span class="sig" style="vertical-align:3px">${esc(t.codigo)}</span> `:''}${esc(t.titulo)}</h3>
-    <div class="crumb">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</div>
-    <div class="dates"><div><div class="k">Fecha plan</div><div class="v">${fmt(t.plan)}</div></div><div><div class="k">${t.status==='done'?'Fecha real':'Fecha actual'}</div><div class="v">${fmt(t.real)}</div></div><div><div class="k">Diferencia</div><div class="v" style="color:${t.delay>0?'var(--late)':'inherit'}">${t.delay===null?'—':(t.delay>0?'+':'')+t.delay+' d'}</div></div></div>
-    ${why}
-    <dl class="dl">
-      ${row('Estado en la hoja',esc(t.estadoTxt))}${row('Etapa del proceso',esc(t.etapa)||'<span class="muted">Sin registrar</span>')}${row('Responsable',esc(t.resp))}${row('Inicio',t.inicio?fmt(t.inicio):'')}
-      ${row('País',esc(t.pais))}${row('Detalle',esc(t.detalle))}${row('Contratista / participa',esc(t.contratista))}
-      ${row('Reprogramaciones',esc(t.reprog))}${row('Causa del retraso',esc(t.causa))}${row('Motivo del cambio',esc(t.motivo))}${row('Observaciones',esc(t.obs))}
-      ${t.costos.map(([k,v])=>row(esc(k.charAt(0)+k.slice(1).toLowerCase()),esc(v))).join('')}
-      ${/^https?:\/\//.test(t.link)?row('Entrega',`<a href="${esc(t.link)}" target="_blank" rel="noopener">Abrir enlace</a>`):''}
-      ${row('Pestaña',esc(t.hoja))}
-    </dl>`;
-  document.body.classList.add('open'); $('#sheet').focus(); $('#close').onclick = closeSheet;
+const t = ITEMS.find(x=>x.id===id); if(!t) return;
+lastFocus = document.activeElement;
+const row = (k,v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+let why = '';
+if(t.status==='late') why = `<div class="why"><b>Atrasada ${t.delay} días.</b> ${t.retraso?esc(t.retraso):'Falta registrar la observación del retraso.'}${t.causa?`<br>Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
+else if(t.status==='done' && t.delay>0) why = `<div class="why"><b>Entregada ${t.delay} días después de lo planeado.</b> ${esc(t.retraso)}${t.causa?` Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
+else if(t.status==='done' && t.delay!==null) why = `<div class="why ok"><b>Entregada a tiempo.</b></div>`;
+$('#sheetIn').innerHTML = `
+<div class="sheet-top"><span class="stl">${dot(t.status)}${ST[t.status].label}</span><button class="linkbtn" id="close" type="button">Cerrar</button></div>
+<h3 id="sheetTitle">${t.codigo?`<span class="sig" style="vertical-align:3px">${esc(t.codigo)}</span> `:''}${esc(t.titulo)}</h3>
+<div class="crumb">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</div>
+<div class="dates"><div><div class="k">Fecha plan</div><div class="v">${fmt(t.plan)}</div></div><div><div class="k">${t.status==='done'?'Fecha real':'Fecha actual'}</div><div class="v">${fmt(t.real)}</div></div><div><div class="k">Diferencia</div><div class="v" style="color:${t.delay>0?'var(--late)':'inherit'}">${t.delay===null?'—':(t.delay>0?'+':'')+t.delay+' d'}</div></div></div>
+${why}
+<dl class="dl">
+${row('Estado',esc(t.estadoTxt))}${row('Descripción del estado',esc(t.desc)||'<span class="muted">Sin registrar</span>')}${row('Responsable',esc(t.resp))}${row('Inicio',t.inicio?fmt(t.inicio):'')}
+${row('Causa del retraso',esc(t.causa))}${row('Observación retraso',esc(t.retraso))}
+${t.extras.map(([k,v])=>row(esc(k),esc(v))).join('')}
+${t.costos.map(([k,v])=>row(esc(k.charAt(0)+k.slice(1).toLowerCase()),esc(v))).join('')}
+${/^https?:\/\//.test(t.link)?row('Entrega',`<a href="${esc(t.link)}" target="_blank" rel="noopener">Abrir enlace</a>`):''}
+${row('Pestaña',esc(t.hoja))}
+</dl>`;
+document.body.classList.add('open'); $('#sheet').focus(); $('#close').onclick = closeSheet;
 }
 function closeSheet(){ document.body.classList.remove('open'); if(lastFocus) lastFocus.focus(); }
 $('#scrim').onclick = closeSheet;
@@ -727,40 +741,40 @@ document.addEventListener('keydown', e => { if(e.key==='Escape') closeSheet(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if(b){ location.hash = b.dataset.go; } });
 let lastRoute = '';
 function route(){
-  if(!ITEMS.length) return;
-  const h = location.hash || '#/';
-  if(h!==lastRoute){ D.chip='all'; D.resp='Todos'; D.q=''; SORT={k:'status',dir:1}; if(lastRoute) window.scrollTo(0,0); }
-  lastRoute = h;
-  document.body.classList.toggle('wide', h.startsWith('#/p/') || h==='#/todas' || h==='#/dolor');
-  if(h.startsWith('#/p/')){ const [sl, who] = h.slice(4).split('/'); const g = GROUPS.find(x=>x.slug===sl); if(g) return viewDetail(g, who); }
-  if(h.startsWith('#/r/')) return viewPerson(h.slice(4));
-  if(h==='#/todas') return viewDetail({nombre:'Todas las tareas', area:'Área de Innovación y Desarrollo', sig:'', items:ITEMS, multi:true});
-  if(h==='#/dolor') return viewPain();
-  viewHome();
+if(!ITEMS.length) return;
+const h = location.hash || '#/';
+if(h!==lastRoute){ D.chip='all'; D.resp='Todos'; D.q=''; SORT={k:'status',dir:1}; if(lastRoute) window.scrollTo(0,0); }
+lastRoute = h;
+document.body.classList.toggle('wide', h.startsWith('#/p/') || h==='#/todas' || h==='#/dolor');
+if(h.startsWith('#/p/')){ const [sl, who] = h.slice(4).split('/'); const g = GROUPS.find(x=>x.slug===sl); if(g) return viewDetail(g, who); }
+if(h.startsWith('#/r/')) return viewPerson(h.slice(4));
+if(h==='#/todas') return viewDetail({nombre:'Todas las tareas', area:'Área de Innovación y Desarrollo', sig:'', items:ITEMS, multi:true});
+if(h==='#/dolor') return viewPain();
+viewHome();
 }
 window.addEventListener('hashchange', route);
 
 /* ============ Datos ============ */
 function ingest(data){
-  ITEMS = Object.entries(data.pestanas||{}).flatMap(([n,rows]) => readSheet(n,rows));
-  UPDATED = data.actualizado ? new Date(data.actualizado) : new Date();
-  buildGroups();
-  const keep = {...D}, keepSort = {...SORT}; lastRoute = location.hash || '#/';
-  route(); Object.assign(D, keep); SORT = keepSort;
+ITEMS = Object.entries(data.pestanas||{}).flatMap(([n,rows]) => readSheet(n,rows));
+UPDATED = data.actualizado ? new Date(data.actualizado) : new Date();
+buildGroups();
+const keep = {...D}, keepSort = {...SORT}; lastRoute = location.hash || '#/';
+route(); Object.assign(D, keep); SORT = keepSort;
 }
 async function load(){
-  $('#sync').textContent = 'Actualizando…';
-  try{
-    const r = await fetch(ENDPOINT + (ENDPOINT.includes('?')?'&':'?') + 't=' + Date.now());
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const data = await r.json(); ingest(data);
-    try{ localStorage.setItem('status-id-cache', JSON.stringify(data)); }catch(e){}
-    $('#sync').textContent = 'Actualizado ' + UPDATED.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
-  }catch(err){
-    let cached=null; try{ cached = JSON.parse(localStorage.getItem('status-id-cache')); }catch(e){}
-    if(cached){ ingest(cached); $('#sync').textContent = 'Sin conexión · última copia'; }
-    else { $('#sync').textContent = 'No se pudo leer la hoja'; $('#view').innerHTML = `<div class="empty"><h3>No se pudo leer la hoja</h3><p>Revisa la conexión y toca «Actualizar datos».</p></div>`; }
-  }
+$('#sync').textContent = 'Actualizando…';
+try{
+const r = await fetch(ENDPOINT + (ENDPOINT.includes('?')?'&':'?') + 't=' + Date.now());
+if(!r.ok) throw new Error('HTTP '+r.status);
+const data = await r.json(); ingest(data);
+try{ localStorage.setItem('status-id-cache', JSON.stringify(data)); }catch(e){}
+$('#sync').textContent = 'Actualizado ' + UPDATED.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
+}catch(err){
+let cached=null; try{ cached = JSON.parse(localStorage.getItem('status-id-cache')); }catch(e){}
+if(cached){ ingest(cached); $('#sync').textContent = 'Sin conexión · última copia'; }
+else { $('#sync').textContent = 'No se pudo leer la hoja'; $('#view').innerHTML = `<div class="empty"><h3>No se pudo leer la hoja</h3><p>Revisa la conexión y toca «Actualizar datos».</p></div>`; }
+}
 }
 $('#refresh').onclick = load;
 setInterval(() => { if(!document.hidden && !document.body.classList.contains('open')) load(); }, AUTO_MIN*60*1000);

@@ -5,9 +5,9 @@ Página pública de trazabilidad de proyectos del área, conectada en vivo a la 
 - **Página:** https://orysacorporativo-dotcom.github.io/status-area-innovacion-y-desarrollo/
 - **Repositorio:** `orysacorporativo-dotcom/status-area-innovacion-y-desarrollo` (rama `main`, GitHub Pages desde la raíz, HTTPS obligatorio)
 - **Hoja fuente:** «Gant Actividades_Pendientes_area I+D» (dueño: Edwin Alonso Cadena Guiza)
-  `https://docs.google.com/spreadsheets/d/1bgDADj4DWB9w4CXPYQcU7D0maxnkGW_BfZPSpelgkTU/edit`
+`https://docs.google.com/spreadsheets/d/1bgDADj4DWB9w4CXPYQcU7D0maxnkGW_BfZPSpelgkTU/edit`
 - **Conexión en vivo (Apps Script, aplicación web publicada por Edwin):**
-  `https://script.google.com/macros/s/AKfycbzZMQuhnCdOEIIjZP80xWAa3p93b3eaRLh22Um6GKEMittxbuDDhbXZ35ick_F6OrMz/exec`
+`https://script.google.com/macros/s/AKfycbzZMQuhnCdOEIIjZP80xWAa3p93b3eaRLh22Um6GKEMittxbuDDhbXZ35ick_F6OrMz/exec`
 
 ## Archivos
 
@@ -23,52 +23,66 @@ No hay que instalar nada: todo se edita en GitHub (Add file → Upload files) y 
 
 1. La página llama al `/exec` del Apps Script.
 2. `doGet()` (en Panel.gs) lee **solo estas 7 pestañas** y devuelve sus valores en JSON:
-   TAREAS BYVI ESPECIFICAS · PROYECTOS MOBILIARIO · RENDERS NAC · RENDERS INT · MANUALES · PROTOTIPOS 2026 · PROYECTOS / MANTENIMIENTO WHOLESALE.
-   **SEGUIMIENTO CHINA queda fuera a propósito.** Los costos sí se muestran (decisión del usuario).
+TAREAS BYVI ESPECIFICAS · PROYECTOS MOBILIARIO · RENDERS NAC · RENDERS INT · MANUALES · PROTOTIPOS 2026 · PROYECTOS / MANTENIMIENTO WHOLESALE.
+**SEGUIMIENTO CHINA queda fuera a propósito.** Los costos sí se muestran (decisión del usuario).
 3. La página encuentra la fila de encabezados de cada pestaña buscando la celda «Estado» y ubica las columnas por nombre (no por posición).
 4. Se actualiza sola cada 5 minutos y con el botón «Actualizar datos».
 
-**Importante:** si se cambia `doGet()` en Panel.gs, Edwin (dueño) debe volver a implementar: Implementar → Gestionar implementaciones → editar → Nueva versión. Las demás funciones se pueden ejecutar desde el editor sin reimplementar.
+**Importante:** si se cambia `doGet()` en Panel.gs, Edwin (dueño) debe volver a implementar: Implementar → Gestionar implementaciones → editar → Nueva versión. Las demás funciones se pueden ejecutar desde el editor sin reimplementar. (La actualización de dic 2026 **no** cambió `doGet()`.)
 
-## Columnas que se agregaron a la hoja
+## Página y hoja alineadas (dic 2026)
 
-Al **final** de cada una de las 7 tablas (no al inicio: el Apps Script del Gantt de Edwin, archivo `Código.gs`, usa números de columna fijos y se descuadraría):
+Regla: **lo que está en la hoja sale en la página, con el mismo nombre de columna.**
+- La tabla de cada proyecto muestra primero las columnas de seguimiento y después **todas las demás columnas de esa pestaña** (País, Entregables, Prototipado, En qué consiste, Quién participa, Reprogramaciones, Alerta…). Una columna vacía en todo el proyecto no se muestra.
+- La ficha de cada tarea muestra todas las columnas con dato de esa fila.
+- No se muestran: IMAGEN, Eliminar, N.º, columnas sin encabezado y columnas que solo tienen casillas (VERDADERO/FALSO).
+- En «Todas las tareas» y «Puntos de dolor» (mezclan pestañas) solo salen las columnas comunes; el resto está en la ficha.
+- Lo que la página calcula y la hoja no tiene como columna: estado Atrasada / En riesgo, Diferencia (días) y Criterio de fecha. En la hoja, «Atrasada» se ve con las filas en rojo (formato condicional).
 
-- **Fecha plan**, **Fecha real** (en TAREAS BYVI ESPECIFICAS se usan las existentes «Fin original» y «Fin actual (Gantt)»)
-- **Causa del retraso** (lista: Equipo / Tercero)
-- **Motivo del cambio de fecha**
-- **Código** (siglas + número)
-- **Etapa del proceso** (texto libre: en qué parte del proceso va la tarea)
+## Columnas de seguimiento en la hoja
 
-Funciones de Panel.gs para ejecutar a mano en el editor de Apps Script:
-- `agregarColumnasPanel()` → agrega las columnas que falten (no duplica).
-- `asignarCodigosPanel()` → pone código a las tareas nuevas sin código (no cambia los existentes). **Correrla cuando se agreguen tareas.**
+| Columna | Qué se escribe | Dónde está |
+|---|---|---|
+| **Estado** | Pendiente / En proceso / Terminada (u otro texto de la hoja) | ya existía |
+| **Descripción del estado** | Texto libre: en qué parte del proceso va (ej. «Render aprobado, falta planimetría»). | Era «Observaciones» / «Comentarios/Notas»: se renombró **en el mismo lugar** y conserva las notas anteriores como punto de partida. |
+| **Causa del retraso** | Lista: Equipo / Tercero | al final |
+| **Observación retraso** | Texto libre: por qué se corrió la fecha. Se escribe a propósito, no se toma de otras columnas. | al final (antes «Motivo del cambio de fecha») |
+| **Fecha plan / Fecha real** | Fechas | al final (en TAREAS BYVI ESPECIFICAS son «Fin original» y «Fin actual (Gantt)») |
+| **Código** | siglas + número | al final |
+
+«Etapa del proceso» se quitó (la cubre Descripción del estado). Todo lo nuevo va **al final** de cada tabla porque el Apps Script del Gantt de Edwin (`Código.gs`) usa números de columna fijos.
+
+### Funciones de Panel.gs (editor de Apps Script → elegir función → Ejecutar)
+- `ajustarColumnasPanel()` → **una vez** (dic 2026): renombra Observaciones → Descripción del estado y Motivo → Observación retraso, quita Etapa del proceso (solo si está vacía) y agrega columnas que falten.
+- `instalarAutomatizacionPanel()` → **una vez**: deja `asignarCodigosPanel()` corriendo sola cada hora y pinta en rojo las filas atrasadas. El activador queda a nombre de quien lo ejecute (necesita permiso de edición).
+- `pintarAtrasadasPanel()` → vuelve a aplicar el formato rojo (si se agregan columnas o se cambia el encabezado).
+- `agregarColumnasPanel()` / `asignarCodigosPanel()` → se pueden correr a mano cuando se quiera.
 
 ### Siglas de código
 TL Tienda Lily Beauty · FB Finales Beauty · WC Wholesale / Formato carga Minis tiendas · EW Entregables Wholesale / Formato Minis · FM Formato carga Minis tiendas · CS Cierre de stock en Siberia · TP Traslado de la pantalla · SC Stand o Isla comercial · SI Solicitud Internacional · ML Mobiliario · RN Renders nacional · RI Renders internacional · MN Manuales · PT Prototipos 2026 · MW Mantenimiento wholesale.
 Planimetría Beauty conserva sus códigos propios (LLPB…, LS…).
 
-## Reglas de estado (en la página)
+## Reglas de estado (en la página y en el rojo de la hoja)
 
 - **Terminada:** Estado contiene finalizado/terminada/entregado.
-- **Atrasada (rojo):** no terminada y la fecha plan ya pasó. Muestra «Por qué se retrasa» con el Motivo (o aviso si falta).
+- **Atrasada (rojo):** no terminada y la fecha plan ya pasó. Muestra «Por qué se retrasa» con la **Observación retraso** (o aviso si falta).
 - **En riesgo:** vence en 5 días o menos. **En espera:** demora/cotización/pausa. **En proceso:** proceso/fabricación.
 - Fecha plan = «Fecha plan» o «Fin original»; si no hay y la tarea está abierta, se usa «FECHA FIN».
 - Fecha real = «Fecha real» o «Fin actual»; si no hay y está terminada, se usa «FECHA FIN».
+- En la tabla, si el texto de Estado de la hoja es distinto al estado calculado (ej. «Demora por prioridades» → En espera), se muestra debajo.
 
 ## Vistas de la página
 
 - **Portada:** «Tareas y responsables» (botones Equipo, Nicolás, Edwin, Byvi) → resumen del área → siglas → tarjetas por proyecto → tarjeta «Puntos de dolor».
-- **Persona** (`#/r/nicolas`, `#/r/edwin`, `#/r/byvi`, `#/r/equipo`): tareas del mes (selector de mes, por defecto el actual), las 6 más cercanas a vencer como barras, resto del mes, y sus proyectos con un tono del color de la persona. Cada tarea muestra Estado y Etapa del proceso.
-- **Proyecto** (`#/p/<proyecto>` o `#/p/<proyecto>/<persona>`): anillo de avance, indicadores, estado de tareas, filtros (responsable, búsqueda, chips por estado y causa) y tabla completa a todo el ancho.
+- **Persona** (`#/r/nicolas`, `#/r/edwin`, `#/r/byvi`, `#/r/equipo`): tareas del mes (selector de mes, por defecto el actual), las 6 más cercanas a vencer como barras, resto del mes, y sus proyectos con un tono del color de la persona. Cada tarea muestra su Estado y debajo la Descripción del estado.
+- **Proyecto** (`#/p/<proyecto>` o `#/p/<proyecto>/<persona>`): anillo de avance, indicadores, estado de tareas, filtros (responsable, búsqueda, chips por estado y causa) y tabla completa a todo el ancho con todas las columnas de la hoja.
 - **Todas las tareas** (`#/todas`) y **Puntos de dolor** (`#/dolor`).
 
 Estética: blanco/gris claro estilo Apple, tipografía del sistema, acento rosado Lilipink, estados con círculos de color suave.
 Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos en tono muy tenue): Equipo menta #8FD3B6 · Nicolás naranja #F7BE8F · Edwin azul #9CC3F0 · Byvi lila #C3A8F0.
 
-## Pendientes / ideas
+## Pendientes
 
-- El equipo debe llenar **Causa del retraso**, **Motivo del cambio de fecha** y **Etapa del proceso** para que los análisis tengan datos.
-- En varias tareas de TAREAS BYVI ESPECIFICAS «Fin actual (Gantt)» está vacío.
-- Opcional: formato condicional en la hoja para pintar de rojo las filas atrasadas.
-- Opcional: asignar códigos automáticamente al crear tareas (hoy se corre `asignarCodigosPanel()` a mano).
+- **Datos que solo el equipo puede poner** (a 1 dic 2026 estaban vacíos en todas las pestañas): Causa del retraso, Observación retraso y Descripción del estado (revisar las notas heredadas de Observaciones).
+- TAREAS BYVI ESPECIFICAS: «Fin actual (Gantt)» solo tiene 3 de 96 tareas llenas.
+- Si `ajustarColumnasPanel()` e `instalarAutomatizacionPanel()` ya se ejecutaron, anotarlo aquí con la fecha.
