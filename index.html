@@ -173,7 +173,10 @@ body.wide .top-in{max-width:none;padding-left:24px;padding-right:24px}
 .person{display:flex;align-items:center;gap:14px;background:#fff;border:0;border-radius:18px;padding:16px 18px;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:box-shadow .2s,transform .2s}
 .person:hover{box-shadow:0 8px 28px rgba(0,0,0,.08);transform:translateY(-1px)}
 .avatar{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;color:#fff;background:var(--ink)}
-.person .avatar{color:#fff;font-size:16px}
+.person .avatar{color:color-mix(in srgb,var(--tint) 40%,#000);font-size:16px}
+.person{background:color-mix(in srgb,var(--tint) 18%,#fff)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 45%,#fff)!important}
+.person:hover{background:color-mix(in srgb,var(--tint) 28%,#fff)!important}
+.p-head .avatar{color:color-mix(in srgb,var(--tint) 40%,#000)}
 .person b{display:block;font-size:16px;font-weight:600}
 .person span{font-size:12.5px;color:var(--ink-2)}
 .person .late{color:var(--late);font-weight:600}
@@ -211,11 +214,16 @@ tr.row.late td.code,tr.row.late td.clip:first-of-type{color:#C0362D}
 @media (max-width:900px){.people{grid-template-columns:repeat(2,minmax(0,1fr))}.ni,.rest .ni{grid-template-columns:1fr}.ni .when{text-align:left}.p-head .p-kpis{margin-left:0}}
 
 /* Tono por persona */
-.pc.tinted{background:color-mix(in srgb,var(--tint) 6%,#fff);box-shadow:inset 0 3px 0 var(--tint),0 1px 2px rgba(0,0,0,.04)}
-.pc.tinted .sig{background:var(--tint)}
-.pc.tinted .tag.who{background:color-mix(in srgb,var(--tint) 14%,#fff);color:color-mix(in srgb,var(--tint) 75%,#000)}
-.panel.tinted{background:color-mix(in srgb,var(--tint) 4%,#fff);box-shadow:inset 0 4px 0 var(--tint),0 1px 2px rgba(0,0,0,.04)}
-.whopill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:980px;padding:4px 10px;background:color-mix(in srgb,var(--tint) 14%,#fff);color:color-mix(in srgb,var(--tint) 75%,#000)}
+.pc.tinted{background:color-mix(in srgb,var(--tint) 16%,#fff);box-shadow:inset 0 4px 0 var(--tint),0 1px 2px rgba(0,0,0,.04)}
+.pc.tinted .bar,.pc.tinted .stack{background:color-mix(in srgb,var(--tint) 22%,#fff)}
+.pc.tinted .mrow,.pc.tinted .st-title,.pc.tinted .pc-foot span{border-top-color:color-mix(in srgb,var(--tint) 30%,#fff)}
+.pc.tinted .sig{background:color-mix(in srgb,var(--tint) 55%,#000)}
+.pc.tinted .tag.who{background:color-mix(in srgb,var(--tint) 45%,#fff);color:color-mix(in srgb,var(--tint) 40%,#000);font-weight:600}
+.pc.tinted .tag{background:rgba(255,255,255,.7)}
+.panel.tinted{background:color-mix(in srgb,var(--tint) 12%,#fff);box-shadow:inset 0 5px 0 var(--tint),0 1px 2px rgba(0,0,0,.04)}
+.panel.tinted .ni{background:rgba(255,255,255,.75)}
+.panel.tinted .ni.is-late{background:#FFF3F2}
+.whopill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:980px;padding:4px 10px;background:color-mix(in srgb,var(--tint) 40%,#fff);color:color-mix(in srgb,var(--tint) 40%,#000)}
 .whopill i{width:8px;height:8px;border-radius:50%;background:var(--tint)}
 .ni .meta2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .pill2{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;border-radius:980px;padding:2px 9px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2)}
@@ -438,7 +446,7 @@ function viewHome(){
     <div class="hero"><h2>Cómo van los proyectos del área.</h2><p>Mira las tareas de cada persona o entra a un proyecto para ver fechas y el motivo de cada cambio.</p></div>
     <div class="people-h" style="margin-top:0"><h2>Tareas y responsables</h2><p>Elige una persona para ver sus tareas del mes y sus proyectos.</p></div>
     <div class="people">${PEOPLE.map(pp=>{ const its = personItems(pp.k); const open = its.filter(t=>t.status!=='done').length; const late = its.filter(t=>t.status==='late').length;
-      return `<button class="person" type="button" data-go="#/r/${pp.k}"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span><span><b>${pp.n}</b><span>${open} abiertas${late?` · <span class="late">${late} atrasadas</span>`:''}</span></span></button>`; }).join('')}</div>
+      return `<button class="person" type="button" data-go="#/r/${pp.k}" style="--tint:${pp.c}"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span><span><b>${pp.n}</b><span>${open} abiertas${late?` · <span class="late">${late} atrasadas</span>`:''}</span></span></button>`; }).join('')}</div>
     <div style="height:28px"></div>
     <button class="band" type="button" data-go="#/todas">
       <div><b>Resumen del área</b><span>Ver todas las tareas</span></div>
@@ -580,10 +588,10 @@ function crit(t){
 
 /* ============ Responsables ============ */
 const PEOPLE = [
-  {k:'equipo', n:'Equipo', c:'#1D1D1F'},
-  {k:'nicolas', n:'Nicolás', c:'#E6007E'},
-  {k:'edwin', n:'Edwin', c:'#3E8EF7'},
-  {k:'byvi', n:'Byvi', c:'#8E5CF6'}
+  {k:'equipo', n:'Equipo', c:'#8FD3B6'},
+  {k:'nicolas', n:'Nicolás', c:'#F4A6C6'},
+  {k:'edwin', n:'Edwin', c:'#9CC3F0'},
+  {k:'byvi', n:'Byvi', c:'#C3A8F0'}
 ];
 const personItems = k => ITEMS.filter(t => norm(t.resp).split(/[^a-z]+/).includes(k));
 const ymKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
