@@ -165,6 +165,51 @@ body.wide .panel{padding:20px 20px}
 body.wide .top-in{max-width:none;padding-left:24px;padding-right:24px}
 @media (min-width:1500px){body.wide .clip{max-width:420px}}
 
+/* Responsables */
+.people-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:34px 2px 12px}
+.people-h h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.people-h p{margin:0;color:var(--ink-2);font-size:13.5px}
+.people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.person{display:flex;align-items:center;gap:14px;background:#fff;border:0;border-radius:18px;padding:16px 18px;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:box-shadow .2s,transform .2s}
+.person:hover{box-shadow:0 8px 28px rgba(0,0,0,.08);transform:translateY(-1px)}
+.avatar{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;color:#fff;background:var(--ink)}
+.person .avatar{color:#fff;font-size:16px}
+.person b{display:block;font-size:16px;font-weight:600}
+.person span{font-size:12.5px;color:var(--ink-2)}
+.person .late{color:var(--late);font-weight:600}
+.p-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.p-head .avatar{width:56px;height:56px;font-size:20px}
+.p-head h2{margin:0;font-size:clamp(26px,3vw,34px);letter-spacing:-.02em}
+.p-head p{margin:2px 0 0;color:var(--ink-2)}
+.p-head .p-kpis{margin-left:auto;display:flex;gap:24px}
+.p-kpis div{text-align:right} .p-kpis strong{display:block;font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums} .p-kpis em{font-style:normal;font-size:12px;color:var(--ink-2)}
+.month-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px}
+.month-bar h3{margin:0;font-size:20px;letter-spacing:-.01em}
+.month-bar p{margin:2px 0 0;color:var(--ink-2);font-size:13px}
+.near{display:grid;gap:10px;margin-top:14px}
+.ni{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(160px,1fr) auto;gap:16px;align-items:center;background:#FAFAFC;border:0;border-radius:14px;padding:14px 16px;text-align:left;cursor:pointer;width:100%}
+.ni:hover{background:#F4F4F7}
+.ni .t{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:baseline}
+.ni .t code{font-family:inherit;font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.ni .g{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.ni .track{height:10px;border-radius:10px;background:#ECECF0;overflow:hidden}
+.ni .track i{display:block;height:100%;border-radius:10px}
+.ni .when{font-size:13px;font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.ni .when small{display:block;font-weight:400;color:var(--ink-2);font-size:11.5px}
+.ni.is-late{background:#FFF3F2}
+.ni.is-late .t,.ni.is-late .when{color:#C0362D}
+.ni .why-late{grid-column:1 / -1;font-size:12.5px;color:#C0362D;background:#fff;border-radius:10px;padding:8px 12px;margin-top:-4px}
+.ni .why-late b{font-weight:600}
+.ni.is-done{opacity:.65}
+.rest-h{margin:22px 0 8px;font-size:15px;font-weight:600}
+.rest{display:grid;gap:6px}
+.rest .ni{padding:10px 14px;grid-template-columns:minmax(0,1.6fr) minmax(120px,.8fr) auto}
+.rest .ni .track{height:6px}
+tr.row.late td{background:#FFF6F5}
+tr.row.late td.code,tr.row.late td.clip:first-of-type{color:#C0362D}
+.why-cell{color:#C0362D;font-weight:500}
+@media (max-width:900px){.people{grid-template-columns:repeat(2,minmax(0,1fr))}.ni,.rest .ni{grid-template-columns:1fr}.ni .when{text-align:left}.p-head .p-kpis{margin-left:0}}
+
 /* Puntos de dolor */
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
 .pgrid .kpi-box{display:block;margin:0}
@@ -377,7 +422,11 @@ function viewHome(){
   const all = gs.flatMap(g=>g.items); const c = count(all);
   const delayed = all.filter(t => t.status==='late' || (t.status==='done' && t.delay>0));
   $('#view').innerHTML = `
-    <div class="hero"><h2>Cómo van los proyectos del área.</h2><p>Cada tarjeta es un proyecto. Entra a cualquiera para ver sus tareas, fechas y el motivo de cada cambio.</p></div>
+    <div class="hero"><h2>Cómo van los proyectos del área.</h2><p>Mira las tareas de cada persona o entra a un proyecto para ver fechas y el motivo de cada cambio.</p></div>
+    <div class="people-h" style="margin-top:0"><h2>Tareas y responsables</h2><p>Elige una persona para ver sus tareas del mes y sus proyectos.</p></div>
+    <div class="people">${PEOPLE.map(pp=>{ const its = personItems(pp.k); const open = its.filter(t=>t.status!=='done').length; const late = its.filter(t=>t.status==='late').length;
+      return `<button class="person" type="button" data-go="#/r/${pp.k}"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span><span><b>${pp.n}</b><span>${open} abiertas${late?` · <span class="late">${late} atrasadas</span>`:''}</span></span></button>`; }).join('')}</div>
+    <div style="height:28px"></div>
     <button class="band" type="button" data-go="#/todas">
       <div><b>Resumen del área</b><span>Ver todas las tareas</span></div>
       <div class="nums">
@@ -412,12 +461,12 @@ function viewHome(){
   $('#fArea').onchange = e => { HOME.area = e.target.value; viewHome(); };
   $('#fClear').onclick = () => { HOME.area = 'Todas'; viewHome(); };
 }
-function card(g){
+function card(g, who){
   const c = count(g.items), n = g.items.length;
   const open = n - c.done;
   const codes = g.items.map(t=>t.codigo).filter(Boolean).sort();
   const desc = [c.late?`${c.late} atrasadas`:'', c.risk?`${c.risk} en riesgo`:'', c.wait?`${c.wait} en espera`:'', open?`${open} abiertas`:'todo terminado'].filter(Boolean).join(' · ');
-  return `<button class="pc" type="button" data-go="#/p/${g.slug}">
+  return `<button class="pc" type="button" data-go="#/p/${g.slug}${who?'/'+who:''}">
     <div class="pc-top"><span class="tag">${esc(g.area)}</span></div>
     <h3>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}<span>${esc(g.nombre)}</span></h3>
     <div class="big">${n}</div><div class="big-l">tareas${codes.length?` · ${esc(codes[0])} a ${esc(codes[codes.length-1])}`:''}</div>
@@ -431,7 +480,8 @@ function card(g){
 }
 
 /* ============ Detalle de proyecto ============ */
-function viewDetail(g){
+function viewDetail(g, who){
+  if(who){ const pp = PEOPLE.find(x=>x.k===who); if(pp) D.resp = pp.n; }
   const list = g.items, n = list.length, c = count(list);
   const resps = ['Todos', ...[...new Set(list.flatMap(t => t.resp.split(/,|\by\b|\//).map(s=>s.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'es'))];
   const eq = list.filter(t=>norm(t.causa)==='equipo').length, te = list.filter(t=>norm(t.causa)==='tercero').length;
@@ -440,7 +490,7 @@ function viewDetail(g){
   const hasCost = list.some(t=>t.costos.length);
   $('#view').innerHTML = `
     <div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button>
-      <p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'} · <a href="${SHEET_URL}" target="_blank" rel="noopener">Abrir hoja ↗</a></p></div>
+      <p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
     <div class="panel">
       <div class="d-head">
         <div><div class="crumb">${esc(g.area)}</div><h2>${g.sig?`<span class="sig">${esc(g.sig)}</span>`:''}${esc(g.nombre)}</h2></div>
@@ -493,14 +543,14 @@ function table(g, hasCost){
     {k:'delay', t:'Diferencia', v:t=>t.delay ?? -Infinity, h:t=>t.delay===null?'<span class="muted">—</span>':(t.delay>0?'+'+t.delay+' d':t.delay+' d'), cls:t=>'delta'+(t.delay>0?' pos':'')},
     {k:'crit', t:'Criterio de fecha', v:t=>crit(t)[0], h:t=>`<span>${crit(t)[1]}</span>`, cls:t=>'crit '+crit(t)[2]},
     {k:'causa', t:'Causa', v:t=>norm(t.causa), h:t=>t.causa?esc(t.causa):'<span class="muted">—</span>'},
-    {k:'motivo', t:'Motivo / observación', v:t=>norm(t.motivo||t.obs), h:t=>esc((t.motivo||t.obs).slice(0,90))+((t.motivo||t.obs).length>90?'…':''), cls:'clip'},
+    {k:'motivo', t:'Observación / por qué se retrasa', v:t=>norm(t.motivo||t.obs), h:t=>{ const x = t.motivo||t.obs; if(t.status==='late') return `<span class="why-cell">${x?esc(x.slice(0,110))+(x.length>110?'…':''):'Sin motivo registrado en la hoja'}</span>`; return esc(x.slice(0,90))+(x.length>90?'…':''); }, cls:'clip'},
     ...(hasCost?[{k:'costo', t:'Costo', v:t=>t.costos.map(c=>c[1]).join(' '), h:t=>t.costos.map(c=>esc(c[1])).join('<br>')||'<span class="muted">—</span>'}]:[])
   ];
   const col = cols.find(c=>c.k===SORT.k) || cols[1];
   list.sort((a,b)=>{ const x=col.v(a), y=col.v(b); return (x>y?1:x<y?-1:0)*SORT.dir || String(a.codigo).localeCompare(String(b.codigo)); });
   $('#dCount').textContent = `${list.length} de ${g.items.length} tareas`;
   $('#tbl').innerHTML = `<thead><tr>${cols.map(c=>`<th data-k="${c.k}" aria-sort="${SORT.k===c.k?(SORT.dir>0?'ascending':'descending'):'none'}">${c.t}${SORT.k===c.k?(SORT.dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead>
-  <tbody>${list.map(t=>`<tr class="row" data-id="${esc(t.id)}" tabindex="0">${cols.map(c=>`<td class="${typeof c.cls==='function'?c.cls(t):(c.cls||'')}">${c.h(t)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="muted" style="padding:24px">Sin tareas con estos filtros.</td></tr>`}</tbody>`;
+  <tbody>${list.map(t=>`<tr class="row${t.status==='late'?' late':''}" data-id="${esc(t.id)}" tabindex="0">${cols.map(c=>`<td class="${typeof c.cls==='function'?c.cls(t):(c.cls||'')}">${c.h(t)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="muted" style="padding:24px">Sin tareas con estos filtros.</td></tr>`}</tbody>`;
   $('#tbl').querySelectorAll('th').forEach(th => th.onclick = () => { SORT = {k:th.dataset.k, dir: SORT.k===th.dataset.k ? -SORT.dir : 1}; table(g, hasCost); });
   $('#tbl').querySelectorAll('tr.row').forEach(tr => { tr.onclick = () => openSheet(tr.dataset.id); tr.onkeydown = e => { if(e.key==='Enter') openSheet(tr.dataset.id); }; });
 }
@@ -510,6 +560,75 @@ function crit(t){
   if(t.status==='done' && t.delay!==null) return [3,'A tiempo','ok'];
   if(t.plan) return [2,'En plazo','ok'];
   return [4,'Sin fecha','na'];
+}
+
+/* ============ Responsables ============ */
+const PEOPLE = [
+  {k:'equipo', n:'Equipo', c:'#1D1D1F'},
+  {k:'nicolas', n:'Nicolás', c:'#E6007E'},
+  {k:'edwin', n:'Edwin', c:'#3E8EF7'},
+  {k:'byvi', n:'Byvi', c:'#8E5CF6'}
+];
+const personItems = k => ITEMS.filter(t => norm(t.resp).split(/[^a-z]+/).includes(k));
+const ymKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const MES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const ymLabel = k => k==='all' ? 'Todos los meses' : MES[+k.slice(5)-1]+' '+k.slice(0,4);
+let MONTH = ymKey(today);
+function refDate(t){ return t.status==='done' ? (t.real||t.plan) : t.plan; }
+function viewPerson(k){
+  const pp = PEOPLE.find(x=>x.k===k); if(!pp) return viewHome();
+  const items = personItems(k), c = count(items);
+  const months = [...new Set(items.map(refDate).filter(Boolean).map(ymKey).concat(ymKey(today)))].sort();
+  if(MONTH!=='all' && !months.includes(MONTH)) MONTH = ymKey(today);
+  const cur = ymKey(today);
+  const inMonth = t => { const d = refDate(t); if(MONTH==='all') return true; if(!d) return false; if(ymKey(d)===MONTH) return true;
+    return MONTH===cur && t.status!=='done' && d < today; };
+  const list = items.filter(inMonth);
+  const open = list.filter(t=>t.status!=='done').sort((a,b)=>(a.plan||Infinity)-(b.plan||Infinity));
+  const done = list.filter(t=>t.status==='done').sort((a,b)=>(refDate(b)||0)-(refDate(a)||0));
+  const top = open.slice(0,6), rest = [...open.slice(6), ...done];
+  const noDate = items.filter(t=>t.status!=='done' && !t.plan).length;
+  const gmap = new Map(); items.forEach(t=>{ if(!gmap.has(t.grupo)) gmap.set(t.grupo,[]); gmap.get(t.grupo).push(t); });
+  const groups = [...gmap].map(([nombre,its]) => { const g = GROUPS.find(x=>x.nombre===nombre); return {...g, items:its}; });
+  $('#view').innerHTML = `
+    <div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button><p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
+    <div class="panel">
+      <div class="p-head"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span>
+        <div><h2>${pp.n}</h2><p>Tareas y responsables</p></div>
+        <div class="p-kpis"><div><strong>${items.length}</strong><em>tareas</em></div><div><strong>${items.length-c.done}</strong><em>abiertas</em></div><div><strong style="color:var(--late)">${c.late}</strong><em>atrasadas</em></div><div><strong style="color:var(--done)">${pct(c.done,items.length)}%</strong><em>terminado</em></div></div>
+      </div>
+      <div class="month-bar">
+        <div><h3>${MONTH===cur?'Tareas de este mes':'Tareas de '+ymLabel(MONTH).toLowerCase()}</h3><p>Ordenadas por la fecha meta más cercana. Las rojas ya pasaron su fecha.</p></div>
+        <div class="field"><label for="pMes">Mes</label><select class="sel" id="pMes">${['all',...months].map(m=>`<option value="${m}" ${MONTH===m?'selected':''}>${ymLabel(m)}${m===cur?' (actual)':''}</option>`).join('')}</select></div>
+      </div>
+      <div class="rest-h">Las ${Math.min(6,top.length)||''} más cercanas a vencer</div>
+      <div class="near">${top.map(t=>nearItem(t,false)).join('') || '<p class="note">No hay tareas abiertas con fecha meta en este mes.</p>'}</div>
+      ${rest.length?`<div class="rest-h">Resto del mes</div><div class="rest">${rest.map(t=>nearItem(t,true)).join('')}</div>`:''}
+      ${noDate?`<p class="note">${noDate} tareas abiertas no tienen fecha meta, por eso no aparecen en el mes. Están en sus proyectos, abajo.</p>`:''}
+    </div>
+    <h2 class="eyebrow">Proyectos de ${pp.n}</h2>
+    <p class="lead">Solo con las tareas de ${pp.n}. Entra a un proyecto para ver su tabla.</p>
+    <div class="grid">${groups.map(g=>card(g,k)).join('')}</div>`;
+  $('#pMes').onchange = e => { MONTH = e.target.value; viewPerson(k); };
+  document.querySelectorAll('.ni[data-id]').forEach(b => b.onclick = () => openSheet(b.dataset.id));
+}
+function nearItem(t, small){
+  const left = t.plan ? days(t.plan,today) : null;
+  let color='var(--progress)', w=8, when='Sin fecha', sub='';
+  if(t.status==='done'){ color='var(--done)'; w=100; when='Terminada'; sub=t.real?fmt(t.real):''; }
+  else if(left!==null){
+    if(left<0){ color='var(--late)'; w=100; when=`Vencida hace ${-left} ${-left===1?'día':'días'}`; }
+    else { w = Math.max(6, Math.min(100, 100 - left/30*100)); color = left<=RIESGO_DIAS ? 'var(--wait)' : 'var(--progress)'; when = left===0 ? 'Vence hoy' : `Vence en ${left} ${left===1?'día':'días'}`; }
+    sub = 'Meta '+fmt(t.plan);
+  }
+  const late = t.status==='late';
+  const why = t.motivo || t.obs;
+  return `<button class="ni${late?' is-late':''}${t.status==='done'?' is-done':''}" type="button" data-id="${esc(t.id)}">
+    <span><span class="t">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="g">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span></span>
+    <span class="track" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span>
+    <span class="when">${when}<small>${sub}</small></span>
+    ${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):'Sin motivo registrado. Agrégalo en «Motivo del cambio de fecha» en la hoja.'}${t.causa?` · Causa: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
+  </button>`;
 }
 
 /* ============ Puntos de dolor ============ */
@@ -589,7 +708,8 @@ function route(){
   if(h!==lastRoute){ D.chip='all'; D.resp='Todos'; D.q=''; SORT={k:'status',dir:1}; if(lastRoute) window.scrollTo(0,0); }
   lastRoute = h;
   document.body.classList.toggle('wide', h.startsWith('#/p/') || h==='#/todas' || h==='#/dolor');
-  if(h.startsWith('#/p/')){ const g = GROUPS.find(x=>x.slug===h.slice(4)); if(g) return viewDetail(g); }
+  if(h.startsWith('#/p/')){ const [sl, who] = h.slice(4).split('/'); const g = GROUPS.find(x=>x.slug===sl); if(g) return viewDetail(g, who); }
+  if(h.startsWith('#/r/')) return viewPerson(h.slice(4));
   if(h==='#/todas') return viewDetail({nombre:'Todas las tareas', area:'Área de Innovación y Desarrollo', sig:'', items:ITEMS, multi:true});
   if(h==='#/dolor') return viewPain();
   viewHome();
