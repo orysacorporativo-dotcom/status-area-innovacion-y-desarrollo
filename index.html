@@ -43,7 +43,6 @@ main{max-width:1200px;margin:0 auto;padding:0 24px 80px}
 
 /* Semáforo general */
 .board{margin-top:36px;background:#141416;border-radius:var(--r-lg);padding:30px 28px 26px;color:#fff;position:relative;overflow:hidden}
-.board-wire{position:absolute;left:0;right:0;top:0;height:60px;pointer-events:none}
 .board-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;position:relative}
 .big{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 4px 4px;border-radius:16px;color:#fff;transition:background .2s}
 .big:hover{background:rgba(255,255,255,.05)}
@@ -56,25 +55,28 @@ main{max-width:1200px;margin:0 auto;padding:0 24px 80px}
 .meter-bar{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;display:flex;gap:2px}
 .meter-bar span{display:block;height:100%}
 
-/* ---------- Bombillo ---------- */
-.bulb{--c:var(--off);--glow:transparent;display:block;overflow:visible}
+/* ---------- Luz LED (vista desde arriba) ---------- */
+.bulb{--c:var(--off);--glow:transparent;display:block;overflow:visible;flex:none}
+.bulb .bezel{fill:#E9E9EE;stroke:#D1D1D6;stroke-width:1}
 .bulb .glass{fill:var(--c)}
-.bulb .shine{fill:#fff;opacity:.55}
-.bulb .cap{fill:#8E8E93}
-.bulb .cap2{fill:#636366}
-.bulb.lit{filter:drop-shadow(0 0 5px var(--glow)) drop-shadow(0 0 14px var(--glow))}
-.bulb.off .glass{fill:#E5E5EA;stroke:#C7C7CC;stroke-width:1}
-.board .bulb.off .glass{fill:#3A3A3C;stroke:#48484A}
+.bulb .depth{fill:url(#ledDepth)}
+.bulb .shine{fill:url(#ledShine)}
+.bulb.lit{filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px var(--glow))}
+.bulb.off .glass{fill:#D8D8DE}
+.bulb.off .shine{opacity:.6}
+.board .bulb .bezel{fill:#2C2C2E;stroke:#3A3A3C}
+.board .bulb.off .glass{fill:#3A3A3C}
 .s-done{--c:var(--done);--glow:rgba(48,180,85,.55)}
 .s-progress{--c:var(--progress);--glow:rgba(10,132,255,.55)}
 .s-wait{--c:var(--wait);--glow:rgba(255,159,10,.6)}
 .s-risk{--c:var(--risk);--glow:rgba(255,204,0,.6)}
 .s-late{--c:var(--late);--glow:rgba(255,59,48,.65)}
 .s-pending{--c:var(--off)}
-@keyframes pulse{0%,100%{filter:drop-shadow(0 0 4px var(--glow)) drop-shadow(0 0 10px var(--glow))}50%{filter:drop-shadow(0 0 8px var(--glow)) drop-shadow(0 0 22px var(--glow))}}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 7px var(--glow))}50%{filter:drop-shadow(0 0 6px var(--glow)) drop-shadow(0 0 16px var(--glow))}}
 .bulb.lit.s-late{animation:pulse 2.4s ease-in-out infinite}
 @keyframes switchon{from{opacity:.15}to{opacity:1}}
 .boot .bulb{animation:switchon .5s ease-out both;animation-delay:var(--d,0s)}
+.boot .bulb.lit.s-late{animation:switchon .5s ease-out both,pulse 2.4s ease-in-out .6s infinite;animation-delay:var(--d,0s),calc(var(--d,0s) + .6s)}
 @media (prefers-reduced-motion:reduce){.bulb.lit.s-late,.boot .bulb{animation:none}}
 
 /* ---------- Secciones ---------- */
@@ -101,12 +103,10 @@ section{margin-top:64px}
 .gl-h .stat{margin-left:auto;font-size:13px;color:var(--ink2);display:flex;gap:14px;flex-wrap:wrap}
 .gl-h .stat b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .gl-h .stat .bad b{color:var(--late)}
-.strand{position:relative;margin-top:6px}
-.strand svg.wire{position:absolute;left:0;top:0;width:100%;height:30px;overflow:visible;pointer-events:none}
-.strand .bulbs{position:relative;display:flex;height:64px}
-.b-btn{position:absolute;top:0;width:30px;height:56px;border:0;background:none;padding:0;cursor:pointer;display:flex;justify-content:center;transform-origin:50% 0}
-.b-btn:hover .bulb{transform:scale(1.18)}
+.leds{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:12px;background:#F7F7F9;border-radius:var(--r-md)}
+.b-btn{width:26px;height:26px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .b-btn .bulb{transition:transform .15s}
+.b-btn:hover .bulb{transform:scale(1.2)}
 .b-btn.dim{opacity:.18}
 .gl-empty{color:var(--ink2);font-size:14px;padding:10px 0}
 
@@ -197,6 +197,10 @@ footer{max-width:1200px;margin:0 auto;padding:30px 24px 50px;color:var(--ink3);f
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="ledDepth" cx="50%" cy="55%" r="55%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".28"/></radialGradient>
+  <radialGradient id="ledShine" cx="36%" cy="30%" r="45%"><stop offset="0%" stop-color="#fff" stop-opacity=".85"/><stop offset="45%" stop-color="#fff" stop-opacity=".18"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs></svg>
 <header class="top">
   <div class="top-in">
     <div class="brand"><div class="brand-dot" aria-hidden="true"></div><b>Status</b><span>Área de Innovación y Desarrollo de Capacidades</span></div>
@@ -210,13 +214,13 @@ footer{max-width:1200px;margin:0 auto;padding:30px 24px 50px;color:var(--ink3);f
 <main id="app">
   <div class="hero">
     <h1>Cómo van los proyectos del área, de un vistazo.</h1>
-    <p>Cada bombillo es una tarea. Su color dice cómo va; los rojos son los que ya pasaron su fecha plan.</p>
+    <p>Cada luz es una tarea. Su color dice cómo va; las rojas son las que ya pasaron su fecha plan.</p>
     <div class="board" id="board" aria-label="Resumen por estado"></div>
   </div>
 
   <section id="s-garlands">
     <div class="sec-h">
-      <div><h2>Proyectos</h2><p>Toca un bombillo para ver la tarea, sus fechas y el motivo de cualquier cambio.</p></div>
+      <div><h2>Proyectos</h2><p>Toca una luz para ver la tarea, sus fechas y el motivo de cualquier cambio.</p></div>
     </div>
     <div class="filters" id="filters"></div>
     <div class="legend" id="legend"></div>
@@ -393,12 +397,11 @@ function filtered(){
 /* ============ Bombillo SVG ============ */
 function bulbSVG(status, size){
   const lit = status!=='pending';
-  const w = size, h = Math.round(size*1.55);
-  return `<svg class="bulb ${ST[status].cls} ${lit?'lit':'off'}" width="${w}" height="${h}" viewBox="0 0 20 31" aria-hidden="true">
-    <rect class="cap2" x="7.2" y="0" width="5.6" height="2.2" rx=".8"/>
-    <rect class="cap" x="6.2" y="2" width="7.6" height="6.4" rx="1.4"/>
-    <path class="glass" d="M10 8.2c-5 0-9 3.9-9 9.1 0 3.4 1.7 5.8 3.6 7.6 1.6 1.5 2.4 3 2.6 4.6.1.8.8 1.4 1.6 1.4h2.4c.8 0 1.5-.6 1.6-1.4.2-1.6 1-3.1 2.6-4.6 1.9-1.8 3.6-4.2 3.6-7.6 0-5.2-4-9.1-9-9.1z"/>
-    <ellipse class="shine" cx="6.4" cy="14.2" rx="1.6" ry="3" transform="rotate(25 6.4 14.2)"/>
+  return `<svg class="bulb ${ST[status].cls} ${lit?'lit':'off'}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+    <circle class="bezel" cx="12" cy="12" r="11.2"/>
+    <circle class="glass" cx="12" cy="12" r="8.4"/>
+    <circle class="depth" cx="12" cy="12" r="8.4"/>
+    <circle class="shine" cx="12" cy="12" r="8.4"/>
   </svg>`;
 }
 
@@ -409,10 +412,9 @@ function renderBoard(){
   const list = filtered(); const c = count(list);
   const total = list.length || 1;
   $('#board').innerHTML = `
-    <svg class="board-wire" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q 500 46 1000 14" fill="none" stroke="#48484A" stroke-width="2"/></svg>
     <div class="board-row">${ORDER.map(k => `
       <button class="big" type="button" data-st="${k}" aria-pressed="${F.status===k}" aria-label="${ST[k].label}: ${c[k]} tareas">
-        ${bulbSVG(c[k] ? k : 'pending', 40)}
+        ${bulbSVG(c[k] ? k : 'pending', 44)}
         <span class="n">${c[k]}</span><span class="l">${ST[k].label}</span>
       </button>`).join('')}
     </div>
@@ -446,27 +448,18 @@ function renderGarlands(boot){
   const groups = new Map();
   list.forEach(t => { if(!groups.has(t.grupo)) groups.set(t.grupo,{area:t.area, items:[]}); groups.get(t.grupo).items.push(t); });
   if(!list.length){ $('#garlands').innerHTML = `<div class="empty"><h3>No hay tareas con estos filtros</h3><p>Prueba quitando algún filtro.</p></div>`; return; }
-  const W = $('#garlands').clientWidth - 44;
-  const STEP = 34, perRow = Math.max(6, Math.floor(W/STEP));
   let n = 0;
   $('#garlands').innerHTML = [...groups].map(([g, {area, items}]) => {
     const c = count(items);
     const sorted = items.slice().sort((a,b) => ORDER.indexOf(a.status)-ORDER.indexOf(b.status));
-    const rows = []; for(let i=0;i<sorted.length;i+=perRow) rows.push(sorted.slice(i,i+perRow));
     return `<article class="gl">
       <div class="gl-h"><h3>${esc(g)}</h3>${g!==area?`<span class="area">${esc(area)}</span>`:''}
         <div class="stat"><span><b>${c.done}</b>/${items.length} terminadas</span>${c.late?`<span class="bad"><b>${c.late}</b> atrasadas</span>`:''}${c.risk?`<span><b>${c.risk}</b> en riesgo</span>`:''}</div>
       </div>
-      ${rows.map(row => {
-        const w = row.length*STEP, sag = Math.min(18, 4 + row.length*0.5);
-        return `<div class="strand" style="width:${w}px;max-width:100%">
-          <svg class="wire" viewBox="0 0 ${w} 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2 Q ${w/2} ${2+sag*2} ${w} 2" fill="none" stroke="#3A3A3C" stroke-width="1.5"/></svg>
-          <div class="bulbs">${row.map((t,i) => {
-            const x = i*STEP + 2, tt = (i*STEP+STEP/2)/w, y = 2 + sag*2*2*tt*(1-tt)*1 ;
-            const dim = F.status && F.status!==t.status ? ' dim' : '';
-            return `<button class="b-btn${dim}" type="button" data-id="${esc(t.id)}" style="left:${x}px;top:${y-1}px;--d:${boot?Math.min(n++*0.012,1.2):0}s" title="${esc(t.titulo)} · ${ST[t.status].label}" aria-label="${esc(t.titulo)}: ${ST[t.status].label}">${bulbSVG(t.status,20)}</button>`;
-          }).join('')}</div></div>`;
-      }).join('')}
+      <div class="leds">${sorted.map(t => {
+        const dim = F.status && F.status!==t.status ? ' dim' : '';
+        return `<button class="b-btn${dim}" type="button" data-id="${esc(t.id)}" style="--d:${boot?Math.min(n++*0.01,1.2):0}s" title="${esc(t.titulo)} · ${ST[t.status].label}" aria-label="${esc(t.titulo)}: ${ST[t.status].label}">${bulbSVG(t.status,22)}</button>`;
+      }).join('')}</div>
     </article>`;
   }).join('');
   $('#garlands').classList.toggle('boot', !!boot);
@@ -498,7 +491,7 @@ function renderPain(){
     : `<div class="why ok">No hay tareas atrasadas con los filtros actuales.</div>`}
     <div class="kpis">
       <div class="kpi"><div class="v">${avg}</div><div class="k">días de retraso promedio</div></div>
-      <div class="kpi"><div class="v">${doneMeasured ? Math.round(onTime/doneMeasured*100)+'%' : '—'}</div><div class="k">entregadas a tiempo</div></div>
+      <div class="kpi"><div class="v">${doneMeasured ? Math.round(onTime/doneMeasured*100)+'%' : '—'}</div><div class="k">entregadas a tiempo${doneMeasured?` (de ${doneMeasured} medidas)`:''}</div></div>
       <div class="kpi"><div class="v">${list.length ? Math.round(withPlan.length/list.length*100) : 0}%</div><div class="k">tareas con fecha plan</div></div>
     </div>
     ${nd ? `<p class="note">Llena «Causa del retraso» (Equipo o Tercero) y «Motivo del cambio de fecha» en la hoja para que esta barra sea útil.</p>` : ''}`;
@@ -635,7 +628,7 @@ async function load(boot){
   }
 }
 $('#refresh').onclick = () => load(false);
-let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => ITEMS.length && renderGarlands(false), 150); });
+
 setInterval(() => { if(!document.hidden) load(false); }, AUTO_MIN*60*1000);
 load(true);
 </script>
