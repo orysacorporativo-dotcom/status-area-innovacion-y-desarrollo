@@ -64,7 +64,7 @@ Planimetría Beauty conserva sus códigos propios (LLPB…, LS…).
 - **Todas las tareas** (`#/todas`) y **Puntos de dolor** (`#/dolor`).
 
 Estética: blanco/gris claro estilo Apple, tipografía del sistema, acento rosado Lilipink, estados con círculos de color suave.
-Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos en tono muy tenue): Equipo menta #8FD3B6 · Nicolás rosado #F4A6C6 · Edwin azul #9CC3F0 · Byvi lila #C3A8F0.
+Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos en tono muy tenue): Equipo menta #8FD3B6 · Nicolás naranja #F7BE8F · Edwin azul #9CC3F0 · Byvi lila #C3A8F0.
 
 ## Pendientes / ideas
 

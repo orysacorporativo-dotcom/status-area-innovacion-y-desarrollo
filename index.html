@@ -214,7 +214,7 @@ tr.row.late td.code,tr.row.late td.clip:first-of-type{color:#C0362D}
 @media (max-width:900px){.people{grid-template-columns:repeat(2,minmax(0,1fr))}.ni,.rest .ni{grid-template-columns:1fr}.ni .when{text-align:left}.p-head .p-kpis{margin-left:0}}
 
 /* Tono por persona */
-.pc.tinted{background:color-mix(in srgb,var(--tint) 16%,#fff);box-shadow:inset 0 4px 0 var(--tint),0 1px 2px rgba(0,0,0,.04)}
+.pc.tinted{background:color-mix(in srgb,var(--tint) 14%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 85%,#fff),0 1px 2px rgba(0,0,0,.04)}
 .pc.tinted .bar,.pc.tinted .stack{background:color-mix(in srgb,var(--tint) 22%,#fff)}
 .pc.tinted .mrow,.pc.tinted .st-title,.pc.tinted .pc-foot span{border-top-color:color-mix(in srgb,var(--tint) 30%,#fff)}
 .pc.tinted .sig{background:color-mix(in srgb,var(--tint) 55%,#000)}
@@ -589,7 +589,7 @@ function crit(t){
 /* ============ Responsables ============ */
 const PEOPLE = [
   {k:'equipo', n:'Equipo', c:'#8FD3B6'},
-  {k:'nicolas', n:'Nicolás', c:'#F4A6C6'},
+  {k:'nicolas', n:'Nicolás', c:'#F7BE8F'},
   {k:'edwin', n:'Edwin', c:'#9CC3F0'},
   {k:'byvi', n:'Byvi', c:'#C3A8F0'}
 ];
@@ -616,7 +616,7 @@ function viewPerson(k){
   const groups = [...gmap].map(([nombre,its]) => { const g = GROUPS.find(x=>x.nombre===nombre); return {...g, items:its}; });
   $('#view').innerHTML = `
     <div class="d-top"><button class="back" type="button" data-go="#/">‹ Resumen</button><p class="meta">Corte de datos: ${UPDATED ? UPDATED.toLocaleString('es-CO') : '—'}</p></div>
-    <div class="panel tinted" style="--tint:${pp.c}">
+    <div class="panel" style="--tint:${pp.c}">
       <div class="p-head"><span class="avatar" style="background:${pp.c}">${pp.n[0]}</span>
         <div><h2>${pp.n}</h2><p>Tareas y responsables</p></div>
         <div class="p-kpis"><div><strong>${items.length}</strong><em>tareas</em></div><div><strong>${items.length-c.done}</strong><em>abiertas</em></div><div><strong style="color:var(--late)">${c.late}</strong><em>atrasadas</em></div><div><strong style="color:var(--done)">${pct(c.done,items.length)}%</strong><em>terminado</em></div></div>
