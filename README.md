@@ -88,4 +88,17 @@ Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos e
 - **Hecho 1 dic 2026:** `ajustarColumnasPanel()` (columnas renombradas en las 7 pestañas, Etapa quitada) y `pintarAtrasadasPanel()` (atrasadas en letra roja).
 - **Falta:** ejecutar `instalarAutomatizacionPanel()` (códigos automáticos cada hora). Google pide un permiso extra (activadores) que debe aprobar el dueño de la cuenta.
 - Nota técnica: la hoja está en configuración regional español; las fórmulas de formato condicional creadas por script deben ir en español (Y, ESNUMERO, HOY…) y con «;». `pintarAtrasadasPanel()` ya lo traduce solo.
-- Avatares de la portada: `img/equipo.jpg`, `img/nicolas.jpg`, `img/edwin.jpg`, `img/byvi.jpg` (recortes de la foto del equipo).
+- Avatares de la portada: `img/equipo.jpg`, `img/nicolas.jpg`, `img/edwin.jpg`, `img/byvi.jpg` (recortes 192×192 de la foto del equipo: Nicolás izquierda, Edwin medio, Byvi derecha, Equipo la foto completa). Nicolás y Byvi se ajustaron el 1–2 dic 2026 para que la cara quede centrada en el círculo. Si el navegador muestra una foto vieja: Ctrl + F5.
+- El 1 dic 2026 la página tardó ~1 minuto en cargar justo después de los cambios en el script (normalmente son segundos). Si se repite, revisar la velocidad de `doGet()`.
+
+## Estado al 2 dic 2026 y cómo continuar
+
+**Hecho:** página con Descripción del estado, Observación retraso y todas las columnas de la hoja · columnas de la hoja renombradas · filas atrasadas en rojo · fotos en los círculos · Panel.gs nuevo pegado y guardado en el Apps Script de la hoja (proyecto «Proyecto sin título», archivos Código.gs de Edwin y Panel.gs).
+
+**Pendiente:**
+1. Aprobar el permiso de Google (activadores) y ejecutar `instalarAutomatizacionPanel()` en el editor de Apps Script (Extensiones → Apps Script → Panel.gs → elegir la función → Ejecutar).
+2. Que el equipo llene Descripción del estado, Causa del retraso y Observación retraso.
+
+**Forma de trabajo con Claude:** la cuenta de GitHub no está vinculada a Claude, así que Claude trabaja desde el Chrome de Nicolás (Claude in Chrome): lee los archivos en `raw.githubusercontent.com`, los edita y los sube con Add file → Upload files (en `img/` para las fotos). En el Apps Script edita Panel.gs desde el editor y ejecuta las funciones. Los permisos de Google (ventanas emergentes) los aprueba Nicolás.
+
+**Ojo con `Código.gs` (Gantt de Edwin):** usa números de columna fijos (ORDEN_CFG, ACTIVIDADES ESPECIFICAS col. 7/8, Bitácora de cambios). No insertar ni borrar columnas en medio de las tablas; lo nuevo siempre al final. Renombrar encabezados no lo afecta.
