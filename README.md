@@ -48,9 +48,9 @@ Regla: **lo que está en la hoja sale en la página, con el mismo nombre de colu
 | **Causa del retraso** | Lista: Equipo / Tercero | al final |
 | **Observación retraso** | Texto libre: por qué se corrió la fecha. Se escribe a propósito, no se toma de otras columnas. | al final (antes «Motivo del cambio de fecha») |
 | **Fecha plan / Fecha real** | Fechas | al final (en TAREAS BYVI ESPECIFICAS son «Fin original» y «Fin actual (Gantt)») |
-| **Código** | siglas + número | al final |
+| **Código** | siglas + número | **columna A** de cada pestaña (regla desde el 2 dic 2026) |
 
-«Etapa del proceso» se quitó (la cubre Descripción del estado). Todo lo nuevo va **al final** de cada tabla porque el Apps Script del Gantt de Edwin (`Código.gs`) usa números de columna fijos.
+«Etapa del proceso» se quitó (la cubre Descripción del estado). Fuera de Código (columna A), todo lo nuevo va **al final** de cada tabla porque el Apps Script del Gantt de Edwin (`Código.gs`) usa números de columna fijos.
 
 ### Funciones de Panel.gs (editor de Apps Script → elegir función → Ejecutar)
 - `ajustarColumnasPanel()` → **una vez** (dic 2026): renombra Observaciones → Descripción del estado y Motivo → Observación retraso, quita Etapa del proceso (solo si está vacía) y agrega columnas que falten.
@@ -86,19 +86,33 @@ Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos e
 - **Datos que solo el equipo puede poner** (a 1 dic 2026 estaban vacíos en todas las pestañas): Causa del retraso, Observación retraso y Descripción del estado (revisar las notas heredadas de Observaciones).
 - TAREAS BYVI ESPECIFICAS: «Fin actual (Gantt)» solo tiene 3 de 96 tareas llenas.
 - **Hecho 1 dic 2026:** `ajustarColumnasPanel()` (columnas renombradas en las 7 pestañas, Etapa quitada) y `pintarAtrasadasPanel()` (atrasadas en letra roja).
-- **Falta:** ejecutar `instalarAutomatizacionPanel()` (códigos automáticos cada hora). Google pide un permiso extra (activadores) que debe aprobar el dueño de la cuenta.
+- **Hecho:** el activador de `mantenimientoPanel()` ya corre cada hora (códigos automáticos y, desde el 2 dic 2026, también `ganttCodigosPanel()`).
 - Nota técnica: la hoja está en configuración regional español; las fórmulas de formato condicional creadas por script deben ir en español (Y, ESNUMERO, HOY…) y con «;». `pintarAtrasadasPanel()` ya lo traduce solo.
 - Avatares de la portada: `img/equipo.jpg`, `img/nicolas.jpg`, `img/edwin.jpg`, `img/byvi.jpg` (recortes 192×192 de la foto del equipo: Nicolás izquierda, Edwin medio, Byvi derecha, Equipo la foto completa). Nicolás y Byvi se ajustaron el 1–2 dic 2026 para que la cara quede centrada en el círculo. Si el navegador muestra una foto vieja: Ctrl + F5.
 - El 1 dic 2026 la página tardó ~1 minuto en cargar justo después de los cambios en el script (normalmente son segundos). Si se repite, revisar la velocidad de `doGet()`.
 
+## Regla del código y orden (2 dic 2026)
+
+- **Código siempre en la columna A** de las 7 pestañas de datos (`moverCodigoPrimeroPanel()` lo movió; se puede volver a correr, no hace nada si ya está).
+- **TAREAS BYVI y TAREAS ACTUALES (Gantt):** cada tarea sale «CÓDIGO · nombre» y cada proyecto «SIGLA · Proyecto N · …». La columna «Observaciones» pasó a **«Observación estado»** (muestra la Descripción del estado de la tarea). Las tareas no terminadas con fecha meta vencida salen en **rojo** (en TAREAS BYVI la fecha meta es FECHA META o, si está vacía, «Fin original»; en TAREAS ACTUALES es «Fin»). Lo hace `ganttCodigosPanel()`, que también corre cada hora dentro de `mantenimientoPanel()`.
+- La fórmula original de TAREAS ACTUALES!A5 quedó respaldada en la pestaña oculta `_respaldo_panel`.
+- En TAREAS BYVI ESPECIFICAS la columna «Eliminar» está **oculta** (no borrada).
+- **Orden de filas** (hoja y página): En proceso (incluye en espera/atrasadas), luego Terminada, luego Pendiente; lo que no tiene fecha de inicio siempre abajo; dentro de cada grupo, la fecha de inicio más reciente primero. En la hoja lo hace `ordenarBloque_` de Código.gs al editar la fecha de inicio o el Estado. TAREAS BYVI ESPECIFICAS **no** se reordena en la hoja (sus filas están enlazadas por número al Gantt); en la página sí.
+- Las reglas de color del Gantt que reconocían las filas de proyecto por «^Proyecto …» se ajustaron para aceptar la sigla delante (`reglasProyectoConSiglaPanel()`).
+- Los códigos de Planimetría Beauty (LLPB…, LS…) no se tocan.
+- En Código.gs se ajustaron por el corrimiento de una columna: `ORDEN_CFG` (+1 en la columna de fecha) y `actualizarRendersExtra_` / `formulaRendersActuales_` (Renders extra ahora en N:O). Las funciones viejas que buscan «ACTIVIDADES GENERALES» / «ACTIVIDADES ESPECIFICAS» ya no encuentran esas pestañas (se renombraron) y no se tocaron: si Edwin las revive, sus números de columna de ESPECIFICAS van +1.
+
 ## Estado al 2 dic 2026 y cómo continuar
 
-**Hecho:** página con Descripción del estado, Observación retraso y todas las columnas de la hoja · columnas de la hoja renombradas · filas atrasadas en rojo · fotos en los círculos · Panel.gs nuevo pegado y guardado en el Apps Script de la hoja (proyecto «Proyecto sin título», archivos Código.gs de Edwin y Panel.gs).
+**Hecho (2 dic, tarde):** Código en la columna A de las 7 pestañas · Gantt con «CÓDIGO · tarea» y «SIGLA · Proyecto» · columna Observación estado con rojo por vencimiento · Observaciones (TAREAS BYVI y TAREAS ACTUALES) y Eliminar (ESPECIFICAS) ocultas/reemplazadas · orden En proceso → Terminada → Pendiente en hoja y página.
+
+**Hecho antes:** página con Descripción del estado, Observación retraso y todas las columnas de la hoja · columnas de la hoja renombradas · filas atrasadas en rojo · fotos en los círculos · Panel.gs nuevo pegado y guardado en el Apps Script de la hoja (proyecto «Proyecto sin título», archivos Código.gs de Edwin y Panel.gs).
 
 **Pendiente:**
-1. Aprobar el permiso de Google (activadores) y ejecutar `instalarAutomatizacionPanel()` en el editor de Apps Script (Extensiones → Apps Script → Panel.gs → elegir la función → Ejecutar).
-2. Que el equipo llene Descripción del estado, Causa del retraso y Observación retraso.
+1. Que el equipo llene Descripción del estado, Causa del retraso y Observación retraso.
+2. Avisar a Edwin de los cambios en Código.gs (orden por estado, ORDEN_CFG +1, Renders extra en N:O, reglas de proyecto con sigla).
+3. La hoja es lenta (doGet ~70 s, scripts de varios minutos): conviene revisar fórmulas pesadas como la de TAREAS ACTUALES!A5.
 
-**Forma de trabajo con Claude:** la cuenta de GitHub no está vinculada a Claude, así que Claude trabaja desde el Chrome de Nicolás (Claude in Chrome): lee los archivos en `raw.githubusercontent.com`, los edita y los sube con Add file → Upload files (en `img/` para las fotos). En el Apps Script edita Panel.gs desde el editor y ejecuta las funciones. Los permisos de Google (ventanas emergentes) los aprueba Nicolás.
+**Forma de trabajo con Claude:** la cuenta de GitHub no está vinculada a Claude, así que Claude trabaja desde el Chrome de Nicolás (Claude in Chrome): lee los archivos en `raw.githubusercontent.com`, los edita y los sube con el editor web de GitHub (pegando el contenido) o con Add file → Upload files (en `img/` para las fotos). En el Apps Script edita Panel.gs desde el editor y ejecuta las funciones. Los permisos de Google (ventanas emergentes) los aprueba Nicolás.
 
-**Ojo con `Código.gs` (Gantt de Edwin):** usa números de columna fijos (ORDEN_CFG, ACTIVIDADES ESPECIFICAS col. 7/8, Bitácora de cambios). No insertar ni borrar columnas en medio de las tablas; lo nuevo siempre al final. Renombrar encabezados no lo afecta.
+**Ojo con `Código.gs` (Gantt de Edwin):** usa números de columna fijos (ORDEN_CFG, actualizarRendersExtra_, Bitácora de cambios). No insertar ni borrar columnas en medio de las tablas; lo nuevo siempre al final (salvo Código, que va en A). Si se mueve una columna, actualizar esos números. Renombrar encabezados no lo afecta.
