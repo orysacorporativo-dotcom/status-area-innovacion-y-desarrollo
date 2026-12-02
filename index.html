@@ -287,7 +287,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 28px 40px;color:var(--ink-3);fon
 <h1>Status de proyectos</h1>
 </div>
 <div class="top-r">
-<span class="sync" id="sync">Conectando…</span>
+<span class="sync" id="sync" role="status">Conectando…</span>
 <button class="btn-w" id="refresh" type="button">Actualizar datos</button>
 </div>
 </div>
@@ -305,6 +305,8 @@ const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzZMQuhnCdOEIIjZP80xWA
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1bgDADj4DWB9w4CXPYQcU7D0maxnkGW_BfZPSpelgkTU/edit';
 const RIESGO_DIAS = 5;
 const AUTO_MIN = 5;
+const SYNC_TIMEOUT_MS = 90_000;
+const CACHE_KEY = 'status-id-cache';
 
 const AREAS = {
 'TAREAS BYVI ESPECIFICAS': {area:'Actividades por proyecto', porProyecto:true},
@@ -746,7 +748,8 @@ document.addEventListener('keydown', e => { if(e.key==='Escape') closeSheet(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if(b){ location.hash = b.dataset.go; } });
 let lastRoute = '';
 function route(){
-if(!ITEMS.length) return;
+if(!UPDATED) return;
+if(!ITEMS.length){ $('#view').innerHTML = `<div class="empty"><h3>No hay tareas para mostrar</h3></div>`; return; }
 const h = location.hash || '#/';
 if(h!==lastRoute){ D.chip='all'; D.resp='Todos'; D.q=''; SORT={k:'orden',dir:1}; if(lastRoute) window.scrollTo(0,0); }
 lastRoute = h;
@@ -761,29 +764,50 @@ window.addEventListener('hashchange', route);
 
 /* ============ Datos ============ */
 function ingest(data){
-ITEMS = Object.entries(data.pestanas||{}).flatMap(([n,rows]) => readSheet(n,rows));
-UPDATED = data.actualizado ? new Date(data.actualizado) : new Date();
+const updated = new Date(data?.actualizado ?? NaN);
+const tabs = data?.pestanas;
+if(!Number.isFinite(updated.getTime()) || !tabs || !Object.keys(AREAS).every(name => {
+const rows = tabs[name];
+return Array.isArray(rows) && rows.every(Array.isArray) && rows.slice(0,60).some(row => row.some(cell => norm(cell)==='estado'));
+})) throw new Error('Respuesta incompleta de la hoja');
+ITEMS = Object.keys(AREAS).flatMap(name => readSheet(name,tabs[name]));
+UPDATED = updated;
 buildGroups();
-const keep = {...D}, keepSort = {...SORT}; lastRoute = location.hash || '#/';
-route(); Object.assign(D, keep); SORT = keepSort;
+route();
 }
+const syncTime = () => UPDATED.toLocaleString('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+let loading = false;
 async function load(){
-$('#sync').textContent = 'Actualizando…';
+if(loading) return;
+loading = true;
+$('#refresh').disabled = true;
+$('#sync').textContent = UPDATED ? `Actualizando… · Última lectura ${syncTime()}` : 'Actualizando…';
+const controller = new AbortController();
+const timeout = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
 try{
-const r = await fetch(ENDPOINT + (ENDPOINT.includes('?')?'&':'?') + 't=' + Date.now());
+const url = new URL(ENDPOINT);
+url.searchParams.set('t', Date.now());
+const r = await fetch(url, {signal:controller.signal});
 if(!r.ok) throw new Error('HTTP '+r.status);
 const data = await r.json(); ingest(data);
-try{ localStorage.setItem('status-id-cache', JSON.stringify(data)); }catch(e){}
-$('#sync').textContent = 'Actualizado ' + UPDATED.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
+try{ localStorage.setItem(CACHE_KEY, JSON.stringify(data)); }catch(e){}
+$('#sync').textContent = `Actualizado ${syncTime()}`;
 }catch(err){
-let cached=null; try{ cached = JSON.parse(localStorage.getItem('status-id-cache')); }catch(e){}
-if(cached){ ingest(cached); $('#sync').textContent = 'Sin conexión · última copia'; }
-else { $('#sync').textContent = 'No se pudo leer la hoja'; $('#view').innerHTML = `<div class="empty"><h3>No se pudo leer la hoja</h3><p>Revisa la conexión y toca «Actualizar datos».</p></div>`; }
+if(UPDATED) $('#sync').textContent = `Sin actualizar · Última lectura ${syncTime()}`;
+else {
+$('#sync').textContent = 'No se pudo leer la hoja';
+$('#view').innerHTML = `<div class="empty"><h3>No se pudo leer la hoja</h3><p>La conexión con Google Sheets no respondió. Puedes volver a intentar con «Actualizar datos».</p></div>`;
+}
+}finally{
+clearTimeout(timeout);
+loading = false;
+$('#refresh').disabled = false;
 }
 }
 $('#refresh').onclick = load;
 setInterval(() => { if(!document.hidden && !document.body.classList.contains('open')) load(); }, AUTO_MIN*60*1000);
-$('#view').innerHTML = `<div class="empty"><h3>Cargando proyectos…</h3><p>Leyendo la hoja del equipo.</p></div>`;
+try{ const cached = localStorage.getItem(CACHE_KEY); if(cached) ingest(JSON.parse(cached)); }catch(e){}
+if(!UPDATED) $('#view').innerHTML = `<div class="empty"><h3>Cargando proyectos…</h3><p>Leyendo la hoja del equipo.</p></div>`;
 load();
 </script>
 </body>
