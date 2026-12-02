@@ -91,13 +91,33 @@ Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos e
 - Avatares de la portada: `img/equipo.jpg`, `img/nicolas.jpg`, `img/edwin.jpg`, `img/byvi.jpg` (recortes 192×192 de la foto del equipo: Nicolás izquierda, Edwin medio, Byvi derecha, Equipo la foto completa). Nicolás y Byvi se ajustaron el 1–2 dic 2026 para que la cara quede centrada en el círculo. Si el navegador muestra una foto vieja: Ctrl + F5.
 - El 1 dic 2026 la página tardó ~1 minuto en cargar justo después de los cambios en el script (normalmente son segundos). Si se repite, revisar la velocidad de `doGet()`.
 
+## ⚠️ LEER PRIMERO — Estado al 2 dic 2026, 10:25 (para continuar en otro chat)
+
+**Problema abierto: la hoja está saturada.** Desde ~9:15 del 2 dic, `doGet` (la conexión de la página) se corta a los 6 min y la página se queda en «Cargando proyectos…». También fallan `onEdit` (30 s) y cualquier script desde el editor. Antes `doGet` tardaba ~70 s. Causa más probable: cola de recálculos tras muchos movimientos de filas/columnas hechos por script ese día (moveRows de `ordenarTodo`, moveColumns). Restaurar la fórmula original de TAREAS ACTUALES no lo resolvió. **Primer paso al retomar:** revisar Apps Script → Ejecuciones; si `doGet` ya termina en ~1–2 min, seguir. Si no, esperar o revisar con Edwin (historial de versiones). Evitar scripts que muevan muchas filas/columnas; preferir cambios a mano en la hoja.
+
+**Estado actual de la hoja (hecho a mano en la interfaz):**
+- **Código en la columna A** de las 7 pestañas de datos. En TAREAS BYVI ESPECIFICAS están **ocultas** «N.º» y «Eliminar».
+- **Fechas** (Mobiliario, Manuales, Renders NAC, Renders INT, Prototipos, Wholesale): solo **FECHA INICIO, FECHA FIN y «Fecha meta»** (antes «Fecha plan»), en ese orden. «Fecha real» se eliminó (estaba vacía). En Renders NAC/INT se separó y volvió a combinar el título «Diseño e Innovación» de la fila 1.
+- **PROYECTOS / MANTENIMIENTO WHOLESALE:** columna B = **IMAGEN** (fotos que estaban mal en «Descripción del estado»); «Descripción del estado» quedó **vacía** después de «Fecha meta».
+- **TAREAS BYVI:** tareas «CÓDIGO · nombre» (fórmula que usa Código de ESPECIFICAS), proyectos «SIGLA · Proyecto N · …», FECHA META de las tareas = «Fin original» si estaba vacía, columna H = **«Observación estado»** (Descripción del estado de ESPECIFICAS) con rojo si la fecha meta ya pasó y no está terminada.
+- **TAREAS ACTUALES:** fórmula A5 **liviana** con código: cada bloque antepone `SI(LARGO('Hoja'!A:A);'Hoja'!A:A&" · ";"")&` al título; proyectos «ML · Proyecto 1 · …». La columna G «Observación estado» está **vacía** (se quitó de la fórmula por peso). Fórmula original respaldada en la pestaña `_respaldo_panel` (A2; ahora visible, se puede volver a ocultar).
+- **Orden:** el usuario quiere **por fecha de inicio, la más reciente arriba; sin fecha abajo** (NO por estado). Código.gs `ordenarBloque_` ya volvió a eso, pero varias pestañas siguen con el orden por estado de antes → correr `ordenarTodo` cuando la hoja responda (puede necesitar 2 corridas por el límite de 6 min).
+
+**Código.gs (Edwin) — cambios hechos el 2 dic:** `ORDEN_CFG` → Mobiliario 10, Manuales 3, Renders NAC/INT 8, Prototipos 6, Wholesale 6 (columna FECHA INICIO). `actualizarRendersExtra_`: nombre/tipo en cols 3/4, destino col 7, «Renders extra» en **O2**, rango O–P (`>16`, `<15`); `formulaRendersActuales_` usa O:P. Regex de proyectos acepta sigla delante (`/^(\S+ · )?Proyecto …/`) en `actualizarGruposActuales_` y `cambiarProyectoGantt_`; reglas de color de las barras de proyecto ajustadas igual. Funciones viejas con «ACTIVIDADES GENERALES/ESPECIFICAS» siguen sin uso.
+
+**Panel.gs:** `mantenimientoPanel()` (cada hora) solo corre `asignarCodigosPanel()`. Funciones nuevas: `moverCodigoPrimeroPanel`, `ganttCodigosPanel` (pesada: no ponerla en el activador), `reglasProyectoConSiglaPanel`, `fechasMetaPanel` (ya no hace falta; se hizo a mano), `medirTmp` (temporal, borrar). `agregarColumnasPanel` ahora usa «Fecha meta» y ya no crea «Fecha real». La copia de Panel.gs en este repo está **desactualizada**.
+
+**Página (index.html):** código como primera columna, sigla en cada proyecto, orden por defecto por fecha (más reciente arriba, sin fecha abajo), columnas «Fecha meta» y «Fin»; lee «Fecha meta» / «Fecha plan» / «Fin original».
+
+**Pendiente:** 1) que la hoja vuelva a responder y la página cargue; 2) `ordenarTodo`; 3) decidir si volver a poner «Observación estado» en TAREAS ACTUALES de forma liviana; 4) avisar a Edwin de todos estos cambios; 5) actualizar la copia de Panel.gs.
+
 ## Regla del código y orden (2 dic 2026)
 
 - **Código siempre en la columna A** de las 7 pestañas de datos (`moverCodigoPrimeroPanel()` lo movió; se puede volver a correr, no hace nada si ya está).
 - **TAREAS BYVI y TAREAS ACTUALES (Gantt):** cada tarea sale «CÓDIGO · nombre» y cada proyecto «SIGLA · Proyecto N · …». La columna «Observaciones» pasó a **«Observación estado»** (muestra la Descripción del estado de la tarea). Las tareas no terminadas con fecha meta vencida salen en **rojo** (en TAREAS BYVI la fecha meta es FECHA META o, si está vacía, «Fin original»; en TAREAS ACTUALES es «Fin»). Lo hace `ganttCodigosPanel()`, que también corre cada hora dentro de `mantenimientoPanel()`.
 - La fórmula original de TAREAS ACTUALES!A5 quedó respaldada en la pestaña oculta `_respaldo_panel`.
 - En TAREAS BYVI ESPECIFICAS la columna «Eliminar» está **oculta** (no borrada).
-- **Orden de filas** (hoja y página): En proceso (incluye en espera/atrasadas), luego Terminada, luego Pendiente; lo que no tiene fecha de inicio siempre abajo; dentro de cada grupo, la fecha de inicio más reciente primero. En la hoja lo hace `ordenarBloque_` de Código.gs al editar la fecha de inicio o el Estado. TAREAS BYVI ESPECIFICAS **no** se reordena en la hoja (sus filas están enlazadas por número al Gantt); en la página sí.
+- **Orden de filas** (hoja y página): ~~por estado~~ → revertido: por fecha de inicio, más reciente arriba, sin fecha abajo. En la hoja lo hace `ordenarBloque_` de Código.gs al editar la fecha de inicio o el Estado. TAREAS BYVI ESPECIFICAS **no** se reordena en la hoja (sus filas están enlazadas por número al Gantt); en la página sí.
 - Las reglas de color del Gantt que reconocían las filas de proyecto por «^Proyecto …» se ajustaron para aceptar la sigla delante (`reglasProyectoConSiglaPanel()`).
 - Los códigos de Planimetría Beauty (LLPB…, LS…) no se tocan.
 - En Código.gs se ajustaron por el corrimiento de una columna: `ORDEN_CFG` (+1 en la columna de fecha) y `actualizarRendersExtra_` / `formulaRendersActuales_` (Renders extra ahora en N:O). Las funciones viejas que buscan «ACTIVIDADES GENERALES» / «ACTIVIDADES ESPECIFICAS» ya no encuentran esas pestañas (se renombraron) y no se tocaron: si Edwin las revive, sus números de columna de ESPECIFICAS van +1.
