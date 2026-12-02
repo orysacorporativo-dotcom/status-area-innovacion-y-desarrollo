@@ -383,6 +383,7 @@ retraso: findCol(head,[/^observacion retraso/,/^motivo/]),
 desc: findCol(head,[/^descripcion del estado/,/^observaciones?$/,/^comentarios/]),
 link: findCol(head,[/^link/])
 };
+const colEntregable = name === 'PROYECTOS MOBILIARIO' ? findCol(head,[/^entregables$/]) : -1;
 const costCols = head.map((h,i)=>[h,i]).filter(([h]) => /costo|valor total/.test(norm(h)));
 const get = (r,i) => i>=0 ? String(r[i] ?? '').trim() : '';
 /* Resto de columnas de la hoja: se muestran con su mismo nombre para que la página y la hoja coincidan */
@@ -392,7 +393,7 @@ const extraCols = head.map((h,i)=>[h,i]).filter(([h,i]) => h && h!=='-' && !usad
 !body.every(r => /^(true|false|verdadero|falso)?$/i.test(String(r[i] ?? '').trim())));
 const out = [];
 rows.slice(hr+1).forEach((r,k) => {
-const titulo = get(r,C.titulo), estadoTxt = get(r,C.estado);
+const titulo = get(r,C.titulo) || get(r,colEntregable), estadoTxt = get(r,C.estado);
 if(!titulo || /^total$/i.test(titulo)) return;
 const base = baseStatus(estadoTxt); if(base==='skip') return;
 const inicio = parseDate(get(r,C.inicio)), fin = parseDate(get(r,C.fin));
