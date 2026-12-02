@@ -374,7 +374,7 @@ resp: findCol(head,[/^responsable/]),
 estado: findCol(head,[/^estado$/]),
 inicio: findCol(head,[/^fecha inicio/]),
 fin: findCol(head,[/^fecha fin/]),
-plan: findCol(head,[/^fecha plan/,/^fin original/]),
+plan: findCol(head,[/^fecha meta/,/^fecha plan/,/^fin original/]),
 real: findCol(head,[/^fecha real/,/^fin actual/]),
 causa: findCol(head,[/^causa/]),
 retraso: findCol(head,[/^observacion retraso/,/^motivo/]),
@@ -538,10 +538,10 @@ $('#view').innerHTML = `
 <div class="kbars">
 ${metric('Terminadas', c.done, n, 'var(--blue)')}
 ${metric('Sin atraso', n-c.late, n, 'var(--green)')}
-${metric('Con fecha plan', list.filter(t=>t.plan).length, n, 'var(--ink-3)')}
+${metric('Con fecha meta', list.filter(t=>t.plan).length, n, 'var(--ink-3)')}
 </div>
 </div>
-<p class="note">Atrasada: no está terminada y su fecha plan ya pasó. En riesgo: vence en ${RIESGO_DIAS} días o menos.</p>
+<p class="note">Atrasada: no está terminada y su fecha meta ya pasó. En riesgo: vence en ${RIESGO_DIAS} días o menos.</p>
 <div class="d-state"><b style="font-size:13px">Estado de las tareas</b>${stateBlock(list,true)}</div>
 <div class="toolbar">
 <div class="field"><label for="dResp">Responsable</label><select class="sel" id="dResp">${resps.map(r=>`<option ${D.resp===r?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
@@ -572,8 +572,8 @@ const cols = [
 ...(showGroup?[{k:'grupo', t:'Proyecto', v:t=>norm(t.grupo), h:t=>esc(t.grupo)}]:[]),
 {k:'resp', t:'Responsable', v:t=>norm(t.resp), h:t=>t.resp?esc(t.resp):'<span class="muted">—</span>'},
 ...(g.items.some(t=>t.inicio)?[{k:'inicio', t:'Inicio', v:t=>t.inicio?+t.inicio:Infinity, h:t=>fmt(t.inicio), cls:'nw'}]:[]),
-{k:'plan', t:'Fecha plan', v:t=>t.plan?+t.plan:Infinity, h:t=>fmt(t.plan), cls:'nw'},
-{k:'real', t:'Fecha real / actual', v:t=>t.real?+t.real:Infinity, h:t=>fmt(t.real), cls:'nw'},
+{k:'plan', t:'Fecha meta', v:t=>t.plan?+t.plan:Infinity, h:t=>fmt(t.plan), cls:'nw'},
+{k:'real', t:'Fin', v:t=>t.real?+t.real:Infinity, h:t=>fmt(t.real), cls:'nw'},
 {k:'delay', t:'Diferencia', v:t=>t.delay ?? -Infinity, h:t=>t.delay===null?'<span class="muted">—</span>':(t.delay>0?'+'+t.delay+' d':t.delay+' d'), cls:t=>'delta'+(t.delay>0?' pos':'')},
 {k:'crit', t:'Criterio de fecha', v:t=>crit(t)[0], h:t=>`<span>${crit(t)[1]}</span>`, cls:t=>'crit '+crit(t)[2]},
 {k:'causa', t:'Causa del retraso', v:t=>norm(t.causa), h:t=>t.causa?esc(t.causa):'<span class="muted">—</span>'},
@@ -589,12 +589,10 @@ $('#tbl').innerHTML = `<thead><tr>${cols.map(c=>`<th data-k="${c.k}" aria-sort="
 $('#tbl').querySelectorAll('th').forEach(th => th.onclick = () => { SORT = {k:th.dataset.k, dir: SORT.k===th.dataset.k ? -SORT.dir : 1}; table(g, hasCost); });
 $('#tbl').querySelectorAll('tr.row').forEach(tr => { tr.onclick = () => openSheet(tr.dataset.id); tr.onkeydown = e => { if(e.key==='Enter') openSheet(tr.dataset.id); }; });
 }
-/* Orden por defecto, igual que en la hoja: En proceso (incluye atrasadas, en riesgo y en espera), Terminada, Pendiente;
-   lo que no tiene fecha siempre abajo; dentro de cada grupo, la fecha de inicio más reciente primero. */
+/* Orden por defecto, igual que en la hoja: la fecha de inicio más reciente arriba; lo que no tiene fecha, abajo. */
 function ordenHoja(t){
 const f = t.inicio || t.plan;
-const g = !f ? 3 : t.status==='done' ? 1 : t.status==='pending' ? 2 : 0;
-return g*1e13 + (f ? 9e12 - +f : 0);
+return f ? 9e12 - +f : 1e13;
 }
 const extra = (t,x) => (t.extras.find(e=>e[0]===x)||['',''])[1];
 function extraHeads(items){ const seen = []; items.forEach(t=>t.extras.forEach(([h,v])=>{ if(v && !seen.includes(h)) seen.push(h); })); return seen; }
@@ -695,7 +693,7 @@ $('#view').innerHTML = `
 <b>¿De quién depende el retraso?</b>
 <div class="cause">${eq?`<div style="flex:${eq};background:var(--accent)">${pct(eq,tot)}%</div>`:''}${te?`<div style="flex:${te};background:var(--progress)">${pct(te,tot)}%</div>`:''}${nd?`<div style="flex:${nd};background:#D1D1D6;color:var(--ink)">${pct(nd,tot)}%</div>`:''}</div>
 <div class="leg"><span><i style="background:var(--accent)"></i>Equipo ${eq}</span><span><i style="background:var(--progress)"></i>Tercero ${te}</span><span><i style="background:#D1D1D6"></i>Sin causa registrada ${nd}</span></div>
-<div class="kp3"><div><b>${avg}</b><span>días de retraso promedio</span></div><div><b>${measured.length?pct(onTime,measured.length)+'%':'—'}</b><span>entregadas a tiempo (de ${measured.length} medidas)</span></div><div><b>${pct(all.filter(t=>t.plan).length,all.length)}%</b><span>tareas con fecha plan</span></div></div>
+<div class="kp3"><div><b>${avg}</b><span>días de retraso promedio</span></div><div><b>${measured.length?pct(onTime,measured.length)+'%':'—'}</b><span>entregadas a tiempo (de ${measured.length} medidas)</span></div><div><b>${pct(all.filter(t=>t.plan).length,all.length)}%</b><span>tareas con fecha meta</span></div></div>
 ${nd?`<p class="note">Llenar «Causa del retraso» y «Observación retraso» en la hoja completa este análisis.</p>`:''}
 </div>
 <div class="kpi-box" style="display:block;margin:0">
@@ -728,7 +726,7 @@ $('#sheetIn').innerHTML = `
 <div class="sheet-top"><span class="stl">${dot(t.status)}${ST[t.status].label}</span><button class="linkbtn" id="close" type="button">Cerrar</button></div>
 <h3 id="sheetTitle">${t.codigo?`<span class="sig" style="vertical-align:3px">${esc(t.codigo)}</span> `:''}${esc(t.titulo)}</h3>
 <div class="crumb">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</div>
-<div class="dates"><div><div class="k">Fecha plan</div><div class="v">${fmt(t.plan)}</div></div><div><div class="k">${t.status==='done'?'Fecha real':'Fecha actual'}</div><div class="v">${fmt(t.real)}</div></div><div><div class="k">Diferencia</div><div class="v" style="color:${t.delay>0?'var(--late)':'inherit'}">${t.delay===null?'—':(t.delay>0?'+':'')+t.delay+' d'}</div></div></div>
+<div class="dates"><div><div class="k">Fecha meta</div><div class="v">${fmt(t.plan)}</div></div><div><div class="k">Fin</div><div class="v">${fmt(t.real)}</div></div><div><div class="k">Diferencia</div><div class="v" style="color:${t.delay>0?'var(--late)':'inherit'}">${t.delay===null?'—':(t.delay>0?'+':'')+t.delay+' d'}</div></div></div>
 ${why}
 <dl class="dl">
 ${row('Estado',esc(t.estadoTxt))}${row('Descripción del estado',esc(t.desc)||'<span class="muted">Sin registrar</span>')}${row('Responsable',esc(t.resp))}${row('Inicio',t.inicio?fmt(t.inicio):'')}
