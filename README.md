@@ -22,13 +22,16 @@ No hay que instalar nada: todo se edita en GitHub (Add file → Upload files) y 
 ## Cómo funciona
 
 1. La página llama al `/exec` del Apps Script.
-2. `doGet()` (en Panel.gs) lee **solo estas 7 pestañas** y devuelve sus valores en JSON:
+2. `doGet()` en `Panel.gs` lee estas siete pestañas en una solicitud mediante `Sheets.Spreadsheets.Values.batchGet` y devuelve sus valores formateados en JSON.
+
 TAREAS BYVI ESPECIFICAS · PROYECTOS MOBILIARIO · RENDERS NAC · RENDERS INT · MANUALES · PROTOTIPOS 2026 · PROYECTOS / MANTENIMIENTO WHOLESALE.
 **SEGUIMIENTO CHINA queda fuera a propósito.** Los costos sí se muestran (decisión del usuario).
 3. La página encuentra la fila de encabezados de cada pestaña buscando la celda «Estado» y ubica las columnas por nombre (no por posición).
-4. Se actualiza sola cada 5 minutos y con el botón «Actualizar datos».
+4. La página consulta la hoja al abrirse, cada cinco minutos con la pestaña visible y al pulsar «Actualizar datos». Si la consulta falla, muestra la última lectura disponible y su hora.
 
-**Importante:** si se cambia `doGet()` en Panel.gs, Edwin (dueño) debe volver a implementar: Implementar → Gestionar implementaciones → editar → Nueva versión. Las demás funciones se pueden ejecutar desde el editor sin reimplementar. (La actualización de dic 2026 **no** cambió `doGet()`.)
+El proyecto tiene habilitado el servicio avanzado **Google Sheets API v4** con el identificador `Sheets`. La implementación web existente usa la versión 2, publicada el 2 de diciembre de 2026. Desde el editor, `comprobarLecturaPanel()` comprueba la lectura y registra el tiempo y la cantidad de filas de cada pestaña.
+
+Cuando cambie `doGet()`, el propietario puede publicar el cambio en **Implementar → Gestionar implementaciones → Editar → Nueva versión → Implementar**. Editar la implementación existente conserva el URL que usa GitHub Pages.
 
 ## Página y hoja alineadas (dic 2026)
 
@@ -91,7 +94,7 @@ Colores pastel por persona (botones, avatar, panel y tarjetas de sus proyectos e
 - Avatares de la portada: `img/equipo.jpg`, `img/nicolas.jpg`, `img/edwin.jpg`, `img/byvi.jpg` (recortes 192×192 de la foto del equipo: Nicolás izquierda, Edwin medio, Byvi derecha, Equipo la foto completa). Nicolás y Byvi se ajustaron el 1–2 dic 2026 para que la cara quede centrada en el círculo. Si el navegador muestra una foto vieja: Ctrl + F5.
 - El 1 dic 2026 la página tardó ~1 minuto en cargar justo después de los cambios en el script (normalmente son segundos). Si se repite, revisar la velocidad de `doGet()`.
 
-## ⚠️ LEER PRIMERO — Estado al 2 dic 2026, 10:25 (para continuar en otro chat)
+## Registro del 2 dic 2026, 10:25
 
 **Problema abierto: la hoja está saturada.** Desde ~9:15 del 2 dic, `doGet` (la conexión de la página) se corta a los 6 min y la página se queda en «Cargando proyectos…». También fallan `onEdit` (30 s) y cualquier script desde el editor. Antes `doGet` tardaba ~70 s. Causa más probable: cola de recálculos tras muchos movimientos de filas/columnas hechos por script ese día (moveRows de `ordenarTodo`, moveColumns). Restaurar la fórmula original de TAREAS ACTUALES no lo resolvió. **Primer paso al retomar:** revisar Apps Script → Ejecuciones; si `doGet` ya termina en ~1–2 min, seguir. Si no, esperar o revisar con Edwin (historial de versiones). Evitar scripts que muevan muchas filas/columnas; preferir cambios a mano en la hoja.
 
