@@ -419,7 +419,7 @@ return out;
 let ITEMS = [], GROUPS = [], UPDATED = null;
 const HOME = {area:'Todas'};
 const D = {chip:'all', resp:'Todos', q:''};
-let SORT = {k:'status', dir:1};
+let SORT = {k:'orden', dir:1};
 
 function buildGroups(){
 const m = new Map();
@@ -581,13 +581,20 @@ const cols = [
 ...(hasCost?[{k:'costo', t:'Costo', v:t=>t.costos.map(c=>c[1]).join(' '), h:t=>t.costos.map(c=>esc(c[1])).join('<br>')||'<span class="muted">—</span>'}]:[]),
 ...(showGroup?[]:extraHeads(g.items).map(x=>({k:'x:'+x, t:esc(x), v:t=>norm(extra(t,x)), h:t=>{ const v = extra(t,x); return v?short(v,80):'<span class="muted">—</span>'; }, cls:'det'})))
 ];
-const col = cols.find(c=>c.k===SORT.k) || cols[1];
+const col = SORT.k==='orden' ? {v:ordenHoja} : (cols.find(c=>c.k===SORT.k) || cols[1]);
 list.sort((a,b)=>{ const x=col.v(a), y=col.v(b); return (x>y?1:x<y?-1:0)*SORT.dir || String(a.codigo).localeCompare(String(b.codigo)); });
 $('#dCount').textContent = `${list.length} de ${g.items.length} tareas`;
 $('#tbl').innerHTML = `<thead><tr>${cols.map(c=>`<th data-k="${c.k}" aria-sort="${SORT.k===c.k?(SORT.dir>0?'ascending':'descending'):'none'}">${c.t}${SORT.k===c.k?(SORT.dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead>
 <tbody>${list.map(t=>`<tr class="row${t.status==='late'?' late':''}" data-id="${esc(t.id)}" tabindex="0">${cols.map(c=>`<td class="${typeof c.cls==='function'?c.cls(t):(c.cls||'')}">${c.h(t)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="muted" style="padding:24px">Sin tareas con estos filtros.</td></tr>`}</tbody>`;
 $('#tbl').querySelectorAll('th').forEach(th => th.onclick = () => { SORT = {k:th.dataset.k, dir: SORT.k===th.dataset.k ? -SORT.dir : 1}; table(g, hasCost); });
 $('#tbl').querySelectorAll('tr.row').forEach(tr => { tr.onclick = () => openSheet(tr.dataset.id); tr.onkeydown = e => { if(e.key==='Enter') openSheet(tr.dataset.id); }; });
+}
+/* Orden por defecto, igual que en la hoja: En proceso (incluye atrasadas, en riesgo y en espera), Terminada, Pendiente;
+   lo que no tiene fecha siempre abajo; dentro de cada grupo, la fecha de inicio más reciente primero. */
+function ordenHoja(t){
+const f = t.inicio || t.plan;
+const g = !f ? 3 : t.status==='done' ? 1 : t.status==='pending' ? 2 : 0;
+return g*1e13 + (f ? 9e12 - +f : 0);
 }
 const extra = (t,x) => (t.extras.find(e=>e[0]===x)||['',''])[1];
 function extraHeads(items){ const seen = []; items.forEach(t=>t.extras.forEach(([h,v])=>{ if(v && !seen.includes(h)) seen.push(h); })); return seen; }
@@ -743,7 +750,7 @@ let lastRoute = '';
 function route(){
 if(!ITEMS.length) return;
 const h = location.hash || '#/';
-if(h!==lastRoute){ D.chip='all'; D.resp='Todos'; D.q=''; SORT={k:'status',dir:1}; if(lastRoute) window.scrollTo(0,0); }
+if(h!==lastRoute){ D.chip='all'; D.resp='Todos'; D.q=''; SORT={k:'orden',dir:1}; if(lastRoute) window.scrollTo(0,0); }
 lastRoute = h;
 document.body.classList.toggle('wide', h.startsWith('#/p/') || h==='#/todas' || h==='#/dolor');
 if(h.startsWith('#/p/')){ const [sl, who] = h.slice(4).split('/'); const g = GROUPS.find(x=>x.slug===sl); if(g) return viewDetail(g, who); }
