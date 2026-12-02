@@ -10,20 +10,46 @@ const PANEL_PESTANAS = [
   'PROYECTOS / MANTENIMIENTO WHOLESALE'
 ];
 
-// La página llama a esta URL y recibe los datos en JSON.
-// (Sin cambios: no hace falta publicar una nueva versión de la implementación.)
+// Lee las siete pestañas en una petición manteniendo los valores tal como se ven en Sheets.
+const PANEL_DOCUMENTO_ID = '1bgDADj4DWB9w4CXPYQcU7D0maxnkGW_BfZPSpelgkTU';
+
 function doGet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const out = { actualizado: new Date().toISOString(), pestanas: {} };
-  PANEL_PESTANAS.forEach(function (n) {
-    const sh = ss.getSheetByName(n);
-    if (!sh || sh.getLastRow() === 0) return;
-    const vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues();
-    let last = 0;
-    vals.forEach(function (r) { for (let i = r.length - 1; i > last; i--) { if (String(r[i]).trim() !== '') { last = i; break; } } });
-    out.pestanas[n] = vals.map(function (r) { return r.slice(0, last + 1); });
+  const datos = leerDatosPanel_();
+  return ContentService.createTextOutput(JSON.stringify(datos))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function leerDatosPanel_() {
+  const ranges = PANEL_PESTANAS.map(nombre => "'" + nombre.replace(/'/g, "''") + "'");
+  const { valueRanges } = Sheets.Spreadsheets.Values.batchGet(PANEL_DOCUMENTO_ID, {
+    ranges,
+    majorDimension: 'ROWS',
+    valueRenderOption: 'FORMATTED_VALUE'
   });
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+  if (valueRanges?.length !== PANEL_PESTANAS.length) {
+    throw new Error('Google Sheets devolvió una lectura incompleta del panel.');
+  }
+
+  const pestanas = {};
+  PANEL_PESTANAS.forEach((nombre, i) => {
+    const filas = valueRanges[i].values || [];
+    const encabezado = filas.slice(0, 60).some(fila =>
+      fila.some(celda => panelNorm_(celda) === 'estado')
+    );
+    if (!encabezado) throw new Error('No se encontró el encabezado Estado en ' + nombre);
+    pestanas[nombre] = filas;
+  });
+  return { actualizado: new Date().toISOString(), pestanas };
+}
+
+// Prueba manual desde el editor. Registra cantidades sin imprimir los datos.
+function comprobarLecturaPanel() {
+  const inicio = Date.now();
+  const datos = leerDatosPanel_();
+  console.log(JSON.stringify({
+    milisegundos: Date.now() - inicio,
+    filas: Object.fromEntries(Object.entries(datos.pestanas).map(([nombre, filas]) => [nombre, filas.length]))
+  }));
 }
 
 /* ---------- utilidades ---------- */
