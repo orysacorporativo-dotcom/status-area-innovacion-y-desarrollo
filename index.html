@@ -379,7 +379,7 @@ fin: findCol(head,[/^fecha fin/]),
 plan: findCol(head,[/^fecha meta/,/^fecha plan/,/^fin original/]),
 real: findCol(head,[/^fecha real/,/^fin actual/]),
 causa: findCol(head,[/^causa/]),
-retraso: findCol(head,[/^observacion retraso/,/^motivo/]),
+retraso: findCol(head,[/^observacion retraso/]),
 desc: findCol(head,[/^descripcion del estado/,/^observaciones?$/,/^comentarios/]),
 link: findCol(head,[/^link/])
 };
@@ -580,7 +580,7 @@ const cols = [
 {k:'delay', t:'Diferencia', v:t=>t.delay ?? -Infinity, h:t=>t.delay===null?'<span class="muted">—</span>':(t.delay>0?'+'+t.delay+' d':t.delay+' d'), cls:t=>'delta'+(t.delay>0?' pos':'')},
 {k:'crit', t:'Criterio de fecha', v:t=>crit(t)[0], h:t=>`<span>${crit(t)[1]}</span>`, cls:t=>'crit '+crit(t)[2]},
 {k:'causa', t:'Causa del retraso', v:t=>norm(t.causa), h:t=>t.causa?esc(t.causa):'<span class="muted">—</span>'},
-{k:'retraso', t:'Observación retraso', v:t=>norm(t.retraso), h:t=>{ if(t.status==='late') return `<span class="why-cell">${t.retraso?short(t.retraso,110):'Sin observación de retraso en la hoja'}</span>`; return t.retraso?short(t.retraso,90):'<span class="muted">—</span>'; }, cls:'clip'},
+{k:'retraso', t:'Observación retraso', v:t=>norm(t.retraso), h:t=>{ if(t.status==='late') return `<span class="why-cell">${t.retraso?short(t.retraso,110):''}</span>`; return t.retraso?short(t.retraso,90):'<span class="muted">—</span>'; }, cls:'clip'},
 ...(hasCost?[{k:'costo', t:'Costo', v:t=>t.costos.map(c=>c[1]).join(' '), h:t=>t.costos.map(c=>esc(c[1])).join('<br>')||'<span class="muted">—</span>'}]:[]),
 ...(showGroup?[]:extraHeads(g.items).map(x=>({k:'x:'+x, t:esc(x), v:t=>norm(extra(t,x)), h:t=>{ const v = extra(t,x); return v?short(v,80):'<span class="muted">—</span>'; }, cls:'det'})))
 ];
@@ -673,7 +673,7 @@ return `<button class="ni${late?' is-late':''}${t.status==='done'?' is-done':''}
 <span><span class="t">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="g">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span><span class="meta2"><span class="pill2">${dot(t.status)}Estado: <b>${esc(t.estadoTxt)}</b></span></span>${t.desc?`<span class="desc-st">${esc(t.desc)}</span>`:'<span class="desc-st empty-st">Sin descripción del estado</span>'}</span>
 <span class="track" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span>
 <span class="when">${when}<small>${sub}</small></span>
-${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):'Sin observación. Agrégala en «Observación retraso» en la hoja.'}${t.causa?` · Causa: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
+${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):''}${t.causa?`${why?' · ':''}Causa: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
 </button>`;
 }
 
@@ -722,7 +722,7 @@ const t = ITEMS.find(x=>x.id===id); if(!t) return;
 lastFocus = document.activeElement;
 const row = (k,v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
 let why = '';
-if(t.status==='late') why = `<div class="why"><b>Atrasada ${t.delay} días.</b> ${t.retraso?esc(t.retraso):'Falta registrar la observación del retraso.'}${t.causa?`<br>Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
+if(t.status==='late') why = `<div class="why"><b>Atrasada ${t.delay} días.</b> ${t.retraso?esc(t.retraso):''}${t.causa?`<br>Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
 else if(t.status==='done' && t.delay>0) why = `<div class="why"><b>Entregada ${t.delay} días después de lo planeado.</b> ${esc(t.retraso)}${t.causa?` Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
 else if(t.status==='done' && t.delay!==null) why = `<div class="why ok"><b>Entregada a tiempo.</b></div>`;
 $('#sheetIn').innerHTML = `
