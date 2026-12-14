@@ -69,7 +69,8 @@ section{margin-top:22px}
 .prow .mot small{display:block;font-weight:400;color:var(--ink-2);font-size:12px}
 .prow .mot.none{color:var(--ink-2)}
 .pbar{display:flex;align-items:center;gap:10px}
-.pbar .track{flex:1;max-width:220px;height:10px;border-radius:6px;background:var(--fill);display:flex;overflow:hidden}
+.pbar .tw{flex:1;max-width:240px}
+.pbar .track{height:10px;border-radius:6px;display:flex;overflow:hidden}
 .pbar .track i{display:block;height:100%}
 .pbar b{font-variant-numeric:tabular-nums;font-size:14px;min-width:22px}
 .prow .next{font-size:13px;color:var(--ink)}
@@ -299,7 +300,7 @@ body.forEach((r,k) => {
 const titulo = get(r,C.titulo) || get(r,colEntregable), estadoTxt = get(r,C.estado);
 if(!titulo || /^total$/i.test(titulo)) return;
 const base = baseStatus(estadoTxt);
-if(base==='skip' || base==='done') return;            // solo trabajo abierto
+if(!estadoTxt || base==='skip' || base==='done') return;   // solo trabajo abierto (sin Estado no se muestra)
 const inicio = parseDate(get(r,C.inicio)), fin = parseDate(get(r,C.fin));
 const metaHoja = parseDate(get(r,C.plan));
 /* Misma regla que la página publicada: si no hay Fecha meta, se usa la FECHA FIN de la tarea abierta. */
@@ -319,7 +320,7 @@ out.push({
 id: name+'#'+(hr+2+k), hoja:name, area:cfg.area,
 grupo: cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area,
 codigo: get(r,C.codigo), titulo, resp:get(r,C.resp),
-estadoTxt: estadoTxt||'Sin estado', base, estado: base==='progress' ? 'progress' : 'pending',
+estadoTxt, base, estado: base==='progress' ? 'progress' : 'pending',
 inicio, fin, plan, planDeFin: !metaHoja && !!fin, left, delay, alerts,
 /* Motivo: solo datos registrados. Columna «Motivo del atraso» si existe; si no, el texto de Estado cuando es una demora («Demora por prioridades»). */
 motivo: motivoCol || (base==='wait' ? estadoTxt : ''),
@@ -404,7 +405,7 @@ ${['late','risk','wait','nodate'].map(a=>`<button type="button" class="kpi${k(a)
 ${groups.length ? `<div class="pain">
 ${groups.map(g=>`<button type="button" class="prow" data-pain="${esc(g.key)}" aria-pressed="${F.pain===g.key}">
 <span class="mot${g.key===''?' none':''}">${esc(g.label)}${g.key===''?'<small>Falta registrar el motivo en la hoja</small>':''}</span>
-<span class="pbar"><span class="track" aria-hidden="true" style="width:${Math.max(14,g.n/maxN*100)}%"><i style="width:${g.late/g.n*100}%;background:var(--late)"></i><i style="width:${(g.n-g.late)/g.n*100}%;background:var(--wait);opacity:.55"></i></span><b>${g.n}</b><span class="count">${g.late?plural(g.late,'atrasada','atrasadas'):''}</span></span>
+<span class="pbar"><span class="tw" aria-hidden="true"><span class="track" style="width:${Math.max(6,g.n/maxN*100)}%"><i style="width:${g.late/g.n*100}%;background:var(--late)"></i><i style="width:${(g.n-g.late)/g.n*100}%;background:var(--wait);opacity:.55"></i></span></span><b>${g.n}</b><span class="count">${g.late?plural(g.late,'atrasada','atrasadas'):''}</span></span>
 <span class="next${g.next?'':' muted'}"><span>Siguiente paso depende de</span>${g.next?esc(g.next):'Sin registrar'}</span>
 </button>`).join('')}
 <div class="pain-leg"><span><i style="background:var(--late)"></i>Atrasadas</span><span><i style="background:var(--wait);opacity:.55"></i>En riesgo o en espera</span></div>
