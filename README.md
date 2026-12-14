@@ -12,6 +12,14 @@ Página pública de trazabilidad de proyectos del área, conectada en vivo a la 
 
 (El enlace /exec ya no se publica aquí: va cifrado dentro de index.html con la contraseña de la página. Edwin lo tiene en el Apps Script → Implementar → Administrar implementaciones.)
 
+## LEER PRIMERO · Rediseño «Trabajo abierto» (14 dic 2026)
+
+- **Portada nueva (`index.html`)**: solo tareas Pendiente / En proceso (las «Demora…» salen con alerta En espera; terminadas, «No aplica» y filas sin Estado no salen). Filtros Todos · Nicolás · Edwin · Equipo · BYVI; indicadores clicables Atrasadas · En riesgo · En espera · Sin fecha meta; **Puntos de dolor** agrupados por «Motivo del atraso» (barras clicables); lista de 5 columnas; ficha con Responsable · Motivo · Quién causó el retraso · Siguiente paso. Misma conexión y contraseña.
+- **Página anterior completa** (proyectos, terminadas, vistas por persona): `historico/index.html` → `/historico/`. Enlace «Histórico completo» arriba a la derecha.
+- **Hoja**: pestaña nueva **LISTAS PANEL** (A = motivos, B = personas o áreas; se edita a mano). Columnas nuevas al final de las pestañas de datos: «Motivo del atraso», «Quién causó el retraso», «Siguiente paso depende de», con desplegable desde LISTAS PANEL. Las crea `crearListasPanel()` en el archivo **Listas.gs** del Apps Script (se puede volver a correr: no repite nada; por la lentitud de la hoja hace ~1 pestaña por corrida).
+- La página nunca deduce el motivo ni quién causó el retraso: si están vacíos muestra «Sin motivo registrado» / «Persona o área sin registrar». El motivo también se toma del Estado cuando es una demora («Demora por prioridades»).
+- Rama `demo-rediseno` (carpeta `demo/`) = la versión de prueba previa; ya no hace falta.
+
 ## Archivos
 
 | Archivo | Qué es |
