@@ -7,7 +7,10 @@ Página pública de trazabilidad de proyectos del área, conectada en vivo a la 
 - **Hoja fuente:** «Gant Actividades_Pendientes_area I+D» (dueño: Edwin Alonso Cadena Guiza)
 `https://docs.google.com/spreadsheets/d/1bgDADj4DWB9w4CXPYQcU7D0maxnkGW_BfZPSpelgkTU/edit`
 - **Conexión en vivo (Apps Script, aplicación web publicada por Edwin):**
-`https://script.google.com/macros/s/AKfycbzZMQuhnCdOEIIjZP80xWAa3p93b3eaRLh22Um6GKEMittxbuDDhbXZ35ick_F6OrMz/exec`
+- **Contraseña de la página (14 dic 2026):** se pide al entrar y queda recordada en ese navegador (la tiene Nicolás; no se escribe aquí porque el repositorio es público). Para cambiarla hay que volver a cifrar el enlace /exec (objeto `ENC` en index.html).
+- **Fechas en la tabla (14 dic 2026):** una sola vez y en este orden: Inicio · Fin · Fecha meta · Diferencia (Fin − Fecha meta). La página reconoce también las columnas «Inicio» y «Fin» de TAREAS BYVI ESPECIFICAS; «FECHA META anterior» no se muestra.
+
+(El enlace /exec ya no se publica aquí: va cifrado dentro de index.html con la contraseña de la página. Edwin lo tiene en el Apps Script → Implementar → Administrar implementaciones.)
 
 ## Archivos
 
