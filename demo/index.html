@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>DEMO · Status · Área de Innovación y Desarrollo</title>
+<style>
+:root{
+--bg:#F5F5F7; --card:#FFFFFF; --line:#E5E5EA; --fill:#F2F2F7;
+--ink:#1D1D1F; --ink-2:#6E6E73; --ink-3:#AEAEB2;
+--accent:#E6007E; --accent-soft:#FDE8F3; --blue:#0A84FF;
+--progress:#3E8EF7; --wait:#F5A524; --risk:#E0B000; --late:#F04E45; --pending:#AEAEB2; --nodate:#8E8E93;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid rgba(10,132,255,.45);outline-offset:2px;border-radius:8px}
+
+.top{position:sticky;top:0;z-index:30;background:rgba(245,245,247,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.06)}
+.top-in{max-width:1240px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.kicker{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+.kicker::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.top h1{margin:1px 0 0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.demo-tag{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 7px;vertical-align:2px}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--ink-2)}
+.btn-w{background:var(--ink);color:#fff;border:0;border-radius:980px;padding:8px 16px;font-weight:500;cursor:pointer;font-size:13px}
+.btn-w:hover{background:#000} .btn-w:disabled{opacity:.5;cursor:default}
+
+main{max-width:1240px;margin:0 auto;padding:18px 28px 60px}
+section{margin-top:22px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin:0 0 10px;flex-wrap:wrap}
+.sec-h h2{font-size:20px;letter-spacing:-.015em;margin:0}
+.sec-h p{margin:0;color:var(--ink-2);font-size:13px}
+
+/* Filtros por persona */
+.who{display:flex;gap:8px;flex-wrap:wrap}
+.who button{display:inline-flex;align-items:center;gap:8px;border:0;background:#fff;border-radius:980px;padding:6px 14px 6px 6px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);font-weight:500}
+.who button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
+.who .n{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.who button[aria-pressed="true"] .n{color:#ddd}
+.av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#1d1d1f;position:relative;overflow:hidden;flex:none}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.who .all .av{background:var(--fill)}
+
+/* Indicadores */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{border:0;background:#fff;border-radius:18px;padding:16px 18px;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:box-shadow .2s}
+.kpi:hover{box-shadow:0 6px 22px rgba(0,0,0,.07)}
+.kpi[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
+.kpi .lab{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.kpi strong{display:block;font-size:34px;letter-spacing:-.03em;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--ink-2);font-size:12px}
+.kpi.zero strong{color:var(--ink-3)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.c-late{background:var(--late)} .c-risk{background:var(--risk)} .c-wait{background:var(--wait)} .c-nodate{background:var(--nodate)}
+.c-progress{background:var(--progress)} .c-pending{background:var(--pending)}
+.total{font-size:13px;color:var(--ink-2);margin-top:10px}
+
+/* Puntos de dolor */
+.pain{background:#fff;border-radius:20px;padding:8px 8px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.prow{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(120px,1fr) minmax(150px,1fr);gap:16px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 14px;border-radius:14px;cursor:pointer}
+.prow:hover{background:var(--fill)}
+.prow[aria-pressed="true"]{background:var(--accent-soft)}
+.prow .mot{font-weight:600;font-size:14.5px}
+.prow .mot small{display:block;font-weight:400;color:var(--ink-2);font-size:12px}
+.prow .mot.none{color:var(--ink-2)}
+.pbar{display:flex;align-items:center;gap:10px}
+.pbar .track{flex:1;max-width:220px;height:10px;border-radius:6px;background:var(--fill);display:flex;overflow:hidden}
+.pbar .track i{display:block;height:100%}
+.pbar b{font-variant-numeric:tabular-nums;font-size:14px;min-width:22px}
+.prow .next{font-size:13px;color:var(--ink)}
+.prow .next span{display:block;font-size:11.5px;color:var(--ink-2)}
+.prow .next.muted{color:var(--ink-3)}
+.pain-leg{display:flex;gap:14px;font-size:12px;color:var(--ink-2);padding:4px 14px 10px}
+.pain-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* Lista */
+.listbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.active{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:980px;padding:4px 6px 4px 12px;font-size:13px}
+.active button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:980px;padding:2px 10px;cursor:pointer;font-size:12px}
+.search{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:980px;padding:7px 14px;min-width:220px;font-size:13px}
+.count{font-size:12.5px;color:var(--ink-2)}
+.list{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.lh,.lr{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,.9fr) minmax(0,1.15fr) minmax(0,.9fr) minmax(0,2fr);gap:14px;align-items:center;padding:12px 18px}
+.lh{font-size:12px;color:var(--ink-2);font-weight:600;border-bottom:1px solid var(--line);background:#FAFAFC}
+.lr{border:0;border-bottom:1px solid var(--line);background:#fff;width:100%;text-align:left;cursor:pointer}
+.lr:last-child{border-bottom:0}
+.lr:hover{background:#FAFAFC}
+.lr.is-late{box-shadow:inset 3px 0 0 var(--late)}
+.cell-k{display:none}
+.tt{display:flex;gap:8px;align-items:baseline;min-width:0}
+.tt code{font:600 11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill);border-radius:5px;padding:0 5px;flex:none;color:var(--ink-2)}
+.tt span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.resp{font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;border-radius:980px;padding:2px 9px;background:var(--fill);white-space:nowrap}
+.pill.alert{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.pill.late{background:#FFF0EF;box-shadow:none;color:#B3261E;font-weight:600}
+.dt b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.dt small{font-size:12px;color:var(--ink-2)}
+.dt small.bad{color:#B3261E;font-weight:600}
+.dt .none{color:var(--ink-2);font-size:13px}
+.why1{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.why1 .m{font-weight:600}
+.why1 .m.none{color:var(--ink-2);font-weight:500}
+.why1 .o{color:var(--ink-2)}
+.muted{color:var(--ink-3)}
+.empty{background:#fff;border-radius:20px;padding:40px;text-align:center;color:var(--ink-2);margin-top:12px}
+.empty h3{color:var(--ink);margin:0 0 6px}
+.note{font-size:12.5px;color:var(--ink-2);margin:10px 2px 0}
+
+/* Ficha */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+.sheet{position:fixed;top:0;right:0;height:100%;width:min(480px,100%);background:#fff;z-index:41;transform:translateX(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.12)}
+.open .scrim{opacity:1;pointer-events:auto} .open .sheet{transform:none}
+.sheet-in{padding:22px 26px 40px}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet h3{font-size:22px;letter-spacing:-.015em;margin:14px 0 6px;line-height:1.2}
+.sheet .crumb{font-size:13.5px;color:var(--ink-2)}
+.dates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
+.dates div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.dates .k{font-size:11.5px;color:var(--ink-2)} .dates .v{font-weight:600;font-variant-numeric:tabular-nums;font-size:13.5px}
+.chain{margin-top:16px;border-radius:14px;background:#FFF6F5;padding:14px 16px;display:grid;grid-template-columns:150px 1fr;gap:8px 12px;font-size:14px}
+.chain.calm{background:var(--bg)}
+.chain dt{color:var(--ink-2)} .chain dd{margin:0;font-weight:600}
+.chain dd.unk{font-weight:500;color:var(--ink-2)}
+.chain .line{grid-column:1/-1;font-size:12.5px;color:var(--ink-2);border-top:1px solid rgba(0,0,0,.06);padding-top:8px;margin-top:2px}
+.dl{display:grid;grid-template-columns:150px 1fr;gap:10px 14px;margin-top:20px;font-size:14px}
+.dl dt{color:var(--ink-2)} .dl dd{margin:0;word-break:break-word}
+.linkbtn{border:0;background:none;color:var(--blue);font-weight:500;cursor:pointer;font-size:15px}
+
+footer{max-width:1240px;margin:0 auto;padding:0 28px 40px;color:var(--ink-3);font-size:12px}
+
+@media (max-width:900px){
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.prow{grid-template-columns:1fr;gap:6px}
+.lh{display:none}
+.list{background:none;box-shadow:none;display:grid;gap:10px}
+.lr{grid-template-columns:1fr auto;grid-template-areas:"t d" "s s" "r r" "w w";gap:6px 12px;border-radius:16px;border:0;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:14px 16px}
+.lr.is-late{box-shadow:inset 3px 0 0 var(--late),0 1px 2px rgba(0,0,0,.05)}
+.c-t{grid-area:t;min-width:0} .c-d{grid-area:d;text-align:right} .c-s{grid-area:s} .c-r{grid-area:r} .c-w{grid-area:w}
+.c-r .cell-k{display:inline;color:var(--ink-2);font-size:12px}
+.why1{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}
+@media (max-width:540px){
+main,.top-in{padding-left:14px;padding-right:14px}
+.top-r .sync{display:none}
+.search{min-width:0;width:100%;margin-left:0}
+.dates{grid-template-columns:repeat(2,1fr)}
+.chain,.dl{grid-template-columns:1fr;gap:2px 0}
+.chain dd,.dl dd{margin-bottom:8px}
+.kpi strong{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+body.locked header,body.locked main,body.locked footer{visibility:hidden}
+.lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;padding:20px}
+.lock[hidden]{display:none}
+.lock-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.lock-card h2{margin:0;font-size:24px} .lock-card p{margin:0;color:var(--ink-2);font-size:14px}
+.lock-card input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--fill);outline:none}
+.lock-msg{min-height:18px;color:var(--late)!important}
+</style>
+</head>
+<body class="locked">
+<div class="lock" id="lock" hidden><form class="lock-card" id="lockForm" autocomplete="off">
+<div class="kicker">Lili Pink · Área de Innovación y Desarrollo</div>
+<h2>Status de proyectos <span class="demo-tag">DEMO</span></h2>
+<p>Escribe la contraseña de la página para ver la demo.</p>
+<input type="password" id="pw" aria-label="Contraseña" placeholder="Contraseña" required>
+<button class="btn-w" type="submit">Entrar</button>
+<p class="lock-msg" id="lockMsg" role="status"></p>
+</form></div>
+
+<header class="top"><div class="top-in">
+<div><div class="kicker">Lili Pink · Área de Innovación y Desarrollo</div><h1>Trabajo abierto <span class="demo-tag">DEMO</span></h1></div>
+<div class="top-r"><span class="sync" id="sync" role="status">Conectando…</span><button class="btn-w" id="refresh" type="button">Actualizar datos</button></div>
+</div></header>
+
+<main id="view"></main>
+<footer>Versión de prueba. Solo muestra tareas Pendiente o En proceso. El histórico completo sigue en la hoja y en la página publicada.</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"><div class="sheet-in" id="sheetIn"></div></aside>
+
+<script>
+/* ============ Configuración (misma conexión y contraseña que la página publicada) ============ */
+const ENC = {"s": "LDVNQAqPzM1QUo+4ShzxZA==", "i": "Cx9UFB8v3eC6cqDR", "c": "TTVw/AgRiOi+z2qeWXJ8YQUfr5FGXtg8T9FtULnVWGcDFUvKlQYeUpOlfUYTzYp2nVUZ6/a7unbbtjPpkwShHaTWRqf5gUHi/TxXi7OTLBCC6ylT0A+htJ8x0Ysl3mvAtkb/ftRCFlTULYw5PNiuJljMloWa2ctkMzp6J7SZdSE="};
+let ENDPOINT = '';
+const RIESGO_DIAS = 5;
+const AUTO_MIN = 5;
+const SYNC_TIMEOUT_MS = 90_000;
+const PW_KEY = 'status-id-clave';          // misma clave que la página publicada
+const CACHE_KEY = 'status-id-demo-cache';  // caché propia de la demo
+
+const AREAS = {
+'TAREAS BYVI ESPECIFICAS': {area:'Actividades por proyecto', porProyecto:true},
+'PROYECTOS MOBILIARIO': {area:'Mobiliario'},
+'RENDERS NAC': {area:'Renders nacional'},
+'RENDERS INT': {area:'Renders internacional'},
+'MANUALES': {area:'Manuales'},
+'PROTOTIPOS 2026': {area:'Prototipos 2026'},
+'PROYECTOS / MANTENIMIENTO WHOLESALE':{area:'Mantenimiento wholesale'}
+};
+const PEOPLE = [
+{k:'nicolas', n:'Nicolás', c:'#F7BE8F', img:'../img/nicolas.jpg'},
+{k:'edwin', n:'Edwin', c:'#9CC3F0', img:'../img/edwin.jpg'},
+{k:'equipo', n:'Equipo', c:'#8FD3B6', img:'../img/equipo.jpg'},
+{k:'byvi', n:'BYVI', c:'#C3A8F0', img:'../img/byvi.jpg'}
+];
+const ALERTS = {
+late:{label:'Atrasadas', one:'Atrasada', sub:'Ya pasó su fecha meta'},
+risk:{label:'En riesgo', one:'En riesgo', sub:`Vencen en ${RIESGO_DIAS} días o menos`},
+wait:{label:'En espera', one:'En espera', sub:'Estado de demora, cotización o pausa'},
+nodate:{label:'Sin fecha meta', one:'Sin fecha meta', sub:'No tienen fecha meta'}
+};
+const NO_MOTIVO = 'Sin motivo registrado';
+const NO_PERSONA = 'Persona o área sin registrar';
+
+/* ============ Utilidades ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const DAY = 864e5;
+const today = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
+const MESES = {ene:0,feb:1,mar:2,abr:3,may:4,jun:5,jul:6,ago:7,sep:8,set:8,oct:9,nov:10,dic:11,jan:0,apr:3,aug:7,dec:11};
+function parseDate(v){
+const s = norm(v).replace(/\./g,''); if(!s) return null; let m;
+if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return mk(+m[1], +m[2]-1, +m[3]);
+if((m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/))) return mk(yr(m[3]), +m[2]-1, +m[1]);
+if((m = s.match(/^(\d{1,2})[\s\/\-]*(?:de\s+)?([a-z]{3})[a-z]*[\s\/\-]*(?:de\s+)?(\d{2,4})?/)) && m[2] in MESES) return mk(m[3]?yr(m[3]):today.getFullYear(), MESES[m[2]], +m[1]);
+if((m = s.match(/^([a-z]{3})[a-z]*[\s\/\-]+(\d{1,2})(?:[\s,\/\-]+(\d{2,4}))?/)) && m[1] in MESES) return mk(m[3]?yr(m[3]):today.getFullYear(), MESES[m[1]], +m[2]);
+return null;
+function yr(y){ y=+y; return y<100 ? 2000+y : y; }
+function mk(y,mo,d){ const x = new Date(y,mo,d); return isNaN(x)||d<1||d>31 ? null : x; }
+}
+const MES3 = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtShort = d => d ? `${d.getDate()} ${MES3[d.getMonth()]}${d.getFullYear()!==today.getFullYear()?' '+d.getFullYear():''}` : '—';
+const fmt = d => d ? d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'}) : '—';
+const days = (a,b) => Math.round((a-b)/DAY);
+const plural = (n,a,b) => `${n} ${n===1?a:b}`;
+const IGNORAR = /^(imagen|eliminar|n\.?º?|no\.?|fecha meta anterior|alerta)$|^imagen/;
+const titleCase = h => { if(h!==h.toUpperCase()) return h; const x = h.toLowerCase(); return x.charAt(0).toUpperCase()+x.slice(1); };
+
+/* Estado de la hoja → Pendiente / En proceso (abiertas) o terminada. Las demoras quedan abiertas con alerta «En espera». */
+function baseStatus(v){
+const s = norm(v);
+if(!s) return 'pending';
+if(/no aplica/.test(s)) return 'skip';
+if(/finaliz|termin|entregad|complet|listo|cerrad/.test(s)) return 'done';
+if(/demora|cotiza|espera|pausa|bloque|stand ?by|aprobaci/.test(s)) return 'wait';
+if(/proceso|fabrica|curso|ejecuci|revisi|ajuste/.test(s)) return 'progress';
+if(/^\d+%$/.test(s)){ const n = +s.replace('%',''); return n>=100?'done':n>0?'progress':'pending'; }
+return 'pending';
+}
+
+/* ============ Lectura de la hoja ============ */
+function findCol(head, patterns){ for(const p of patterns){ const i = head.findIndex(h => p.test(norm(h))); if(i>=0) return i; } return -1; }
+function readSheet(name, rows){
+const cfg = AREAS[name]; if(!cfg || !rows) return [];
+const hr = rows.findIndex((r,i) => i<60 && r.some(c => norm(c)==='estado'));
+if(hr<0) return [];
+const head = rows[hr].map(h => String(h).replace(/\s+/g,' ').trim());
+const C = {
+codigo: findCol(head,[/^codigo$/]),
+titulo: findCol(head,[/^actividad pendiente/,/^nombre de tienda/,/^manual/,/^mantenimientos?/,/^proyecto$/,/^mueble/]),
+proyecto: cfg.porProyecto ? findCol(head,[/^proyecto$/]) : -1,
+resp: findCol(head,[/^responsable/]),
+estado: findCol(head,[/^estado$/]),
+inicio: findCol(head,[/^fecha inicio/,/^inicio$/]),
+fin: findCol(head,[/^fecha fin/,/^fin$/]),
+plan: findCol(head,[/^fecha meta$/,/^fecha meta/,/^fecha plan/,/^fin original/]),
+real: findCol(head,[/^fecha real/,/^fin actual/]),
+causa: findCol(head,[/^causa del retraso/,/^causa$/]),
+retraso: findCol(head,[/^observacion retraso/]),
+desc: findCol(head,[/^descripcion del estado/,/^observaciones?$/,/^comentarios/]),
+link: findCol(head,[/^link/]),
+reprog: findCol(head,[/^reprogramaciones/]),
+/* Columnas propuestas (todavía no existen en la hoja). Si se agregan con estos nombres, la demo las usa sola. */
+motivo: findCol(head,[/^motivo del (atraso|retraso)/,/^motivo$/]),
+causadoPor: findCol(head,[/^quien causo el retraso/,/^causado por/]),
+depende: findCol(head,[/^siguiente paso depende de/,/^de quien depende/]),
+siguiente: findCol(head,[/^siguiente paso$/])
+};
+const colEntregable = name === 'PROYECTOS MOBILIARIO' ? findCol(head,[/^entregables$/]) : -1;
+const costCols = head.map((h,i)=>[h,i]).filter(([h]) => /costo|valor total/.test(norm(h)));
+const get = (r,i) => i>=0 ? String(r[i] ?? '').trim() : '';
+const usadas = new Set([...Object.values(C), ...costCols.map(([,i])=>i)]);
+const body = rows.slice(hr+1);
+const extraCols = head.map((h,i)=>[h,i]).filter(([h,i]) => h && h!=='-' && !usadas.has(i) && !IGNORAR.test(norm(h)) &&
+!body.every(r => /^(true|false|verdadero|falso)?$/i.test(String(r[i] ?? '').trim())));
+const out = [];
+body.forEach((r,k) => {
+const titulo = get(r,C.titulo) || get(r,colEntregable), estadoTxt = get(r,C.estado);
+if(!titulo || /^total$/i.test(titulo)) return;
+const base = baseStatus(estadoTxt);
+if(base==='skip' || base==='done') return;            // solo trabajo abierto
+const inicio = parseDate(get(r,C.inicio)), fin = parseDate(get(r,C.fin));
+const metaHoja = parseDate(get(r,C.plan));
+/* Misma regla que la página publicada: si no hay Fecha meta, se usa la FECHA FIN de la tarea abierta. */
+const plan = metaHoja || fin;
+const alerts = [];
+let delay = null, left = null;
+if(plan){
+left = days(plan,today);
+if(left<0){ alerts.push('late'); delay = -left; }
+else if(left<=RIESGO_DIAS && base!=='wait') alerts.push('risk');   // misma regla de riesgo
+} else alerts.push('nodate');
+if(base==='wait') alerts.push('wait');                          // en espera y vencida: se ven las dos
+let proyecto = cfg.porProyecto ? get(r,C.proyecto) : '';
+proyecto = proyecto.replace(/^proyecto\s*[\d.]+\s*[·\-:]\s*/i,'').trim();
+const motivoCol = get(r,C.motivo);
+out.push({
+id: name+'#'+(hr+2+k), hoja:name, area:cfg.area,
+grupo: cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area,
+codigo: get(r,C.codigo), titulo, resp:get(r,C.resp),
+estadoTxt: estadoTxt||'Sin estado', base, estado: base==='progress' ? 'progress' : 'pending',
+inicio, fin, plan, planDeFin: !metaHoja && !!fin, left, delay, alerts,
+/* Motivo: solo datos registrados. Columna «Motivo del atraso» si existe; si no, el texto de Estado cuando es una demora («Demora por prioridades»). */
+motivo: motivoCol || (base==='wait' ? estadoTxt : ''),
+motivoFuente: motivoCol ? 'Motivo del atraso' : (base==='wait' ? 'Estado' : ''),
+causadoPor: get(r,C.causadoPor), depende: get(r,C.depende), siguiente: get(r,C.siguiente),
+causa:get(r,C.causa), retraso:get(r,C.retraso), desc:get(r,C.desc), link:get(r,C.link), reprog:get(r,C.reprog),
+costos: costCols.map(([h,i]) => [h, get(r,i)]).filter(([,v]) => v),
+extras: extraCols.map(([h,i]) => [titleCase(h), get(r,i)]).filter(([,v]) => v)
+});
+});
+return out;
+}
+
+/* ============ Estado de la vista ============ */
+let ITEMS = [], UPDATED = null;
+const F = {who:'todos', kind:null, pain:null, q:''};
+const has = (t,a) => t.alerts.includes(a);
+const personOf = t => norm(t.resp).split(/[^a-z]+/).filter(Boolean);
+function whoItems(k){ return k==='todos' ? ITEMS : ITEMS.filter(t => personOf(t).includes(k)); }
+const isPain = t => has(t,'late') || has(t,'risk') || has(t,'wait') || !!t.motivo;
+const painKey = t => t.motivo ? norm(t.motivo) : '';
+
+function painGroups(list){
+const m = new Map();
+list.filter(isPain).forEach(t => {
+const k = painKey(t);
+if(!m.has(k)) m.set(k,{key:k, label:t.motivo||NO_MOTIVO, items:[]});
+m.get(k).items.push(t);
+});
+return [...m.values()].map(g => {
+const late = g.items.filter(t=>has(t,'late')).length;
+const deps = [...new Set(g.items.map(t=>t.depende).filter(Boolean).map(x=>x.trim()))];
+const depNorm = [...new Set(deps.map(norm))];
+const next = depNorm.length===0 ? null : depNorm.length===1 ? deps[0] : 'Varios responsables del siguiente paso';
+const sinDep = g.items.filter(t=>!t.depende).length;
+return {...g, n:g.items.length, late, next, sinDep};
+}).sort((a,b) => b.late-a.late || b.n-a.n || (a.key===''?1:0)-(b.key===''?1:0));
+}
+function sortList(list){
+return list.slice().sort((a,b) => {
+const la = has(a,'late')?0:a.plan?1:2, lb = has(b,'late')?0:b.plan?1:2;
+if(la!==lb) return la-lb;
+if(a.plan && b.plan && +a.plan!==+b.plan) return a.plan-b.plan;      // atrasadas: la más vencida primero; luego la más cercana
+return String(a.codigo||a.titulo).localeCompare(String(b.codigo||b.titulo),'es',{numeric:true});
+});
+}
+function visible(){
+const base = whoItems(F.who);
+const q = norm(F.q);
+return sortList(base.filter(t =>
+(!F.kind || has(t,F.kind)) &&
+(F.pain===null || (isPain(t) && painKey(t)===F.pain)) &&
+(!q || norm([t.codigo,t.titulo,t.grupo,t.resp,t.estadoTxt,t.motivo,t.retraso,t.desc,t.depende].join(' ')).includes(q))));
+}
+
+/* ============ Vista ============ */
+const avatar = pp => `<span class="av" style="background:${pp.c}">${pp.n[0]}${pp.img?`<img src="${pp.img}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
+function render(){
+const base = whoItems(F.who);
+const k = a => base.filter(t=>has(t,a)).length;
+const groups = painGroups(base);
+const maxN = Math.max(1,...groups.map(g=>g.n));
+const whoName = F.who==='todos' ? 'todo el equipo' : PEOPLE.find(p=>p.k===F.who).n;
+$('#view').innerHTML = `
+<section style="margin-top:6px">
+<div class="who" role="group" aria-label="Filtrar por integrante">
+<button type="button" class="all" data-who="todos" aria-pressed="${F.who==='todos'}"><span class="av">∗</span>Todos <span class="n">${ITEMS.length}</span></button>
+${PEOPLE.map(p=>`<button type="button" data-who="${p.k}" aria-pressed="${F.who===p.k}">${avatar(p)}${p.n} <span class="n">${whoItems(p.k).length}</span></button>`).join('')}
+</div>
+</section>
+
+<section>
+<div class="kpis">
+${['late','risk','wait','nodate'].map(a=>`<button type="button" class="kpi${k(a)?'':' zero'}" data-kind="${a}" aria-pressed="${F.kind===a}">
+<span class="lab"><span class="dot c-${a}"></span>${ALERTS[a].label}</span><strong>${k(a)}</strong><small>${ALERTS[a].sub}</small></button>`).join('')}
+</div>
+<p class="total">${plural(base.length,'tarea abierta','tareas abiertas')} de ${esc(whoName)} (Pendiente o En proceso). Toca un indicador para ver sus tareas.</p>
+</section>
+
+<section>
+<div class="sec-h"><h2>Puntos de dolor</h2><p>Tareas atrasadas, en riesgo o en espera, agrupadas por el motivo registrado. Toca una barra para ver sus tareas.</p></div>
+${groups.length ? `<div class="pain">
+${groups.map(g=>`<button type="button" class="prow" data-pain="${esc(g.key)}" aria-pressed="${F.pain===g.key}">
+<span class="mot${g.key===''?' none':''}">${esc(g.label)}${g.key===''?'<small>Falta registrar el motivo en la hoja</small>':''}</span>
+<span class="pbar"><span class="track" aria-hidden="true" style="width:${Math.max(14,g.n/maxN*100)}%"><i style="width:${g.late/g.n*100}%;background:var(--late)"></i><i style="width:${(g.n-g.late)/g.n*100}%;background:var(--wait);opacity:.55"></i></span><b>${g.n}</b><span class="count">${g.late?plural(g.late,'atrasada','atrasadas'):''}</span></span>
+<span class="next${g.next?'':' muted'}"><span>Siguiente paso depende de</span>${g.next?esc(g.next):'Sin registrar'}</span>
+</button>`).join('')}
+<div class="pain-leg"><span><i style="background:var(--late)"></i>Atrasadas</span><span><i style="background:var(--wait);opacity:.55"></i>En riesgo o en espera</span></div>
+</div>` : `<div class="empty"><h3>Sin puntos de dolor</h3><p>No hay tareas atrasadas, en riesgo ni en espera para ${esc(whoName)}.</p></div>`}
+</section>
+
+<section id="lista">
+<div class="sec-h"><h2>Tareas</h2><p>Atrasadas primero, luego por fecha meta más cercana. Las que no tienen fecha meta van al final.</p></div>
+<div class="listbar" id="listbar"></div>
+<div id="list"></div>
+</section>`;
+document.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { F.who = b.dataset.who; render(); });
+document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { F.kind = F.kind===b.dataset.kind ? null : b.dataset.kind; F.pain = null; render(); if(F.kind) jump(); });
+document.querySelectorAll('[data-pain]').forEach(b => b.onclick = () => { const k = b.dataset.pain; F.pain = F.pain===k ? null : k; F.kind = null; render(); if(F.pain!==null) jump(); });
+renderList();
+}
+function jump(){ $('#lista').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); }
+function renderList(){
+const list = visible();
+const act = F.kind ? ALERTS[F.kind].label : F.pain!==null ? 'Motivo: '+(F.pain===''?NO_MOTIVO:(ITEMS.find(t=>painKey(t)===F.pain)?.motivo||F.pain)) : '';
+$('#listbar').innerHTML = `${act?`<span class="active">${esc(act)}<button type="button" id="clear">Quitar</button></span>`:''}<span class="count">${plural(list.length,'tarea','tareas')}</span>
+<input class="search" id="q" type="search" placeholder="Buscar código, tarea o proyecto" value="${esc(F.q)}" aria-label="Buscar">`;
+if($('#clear')) $('#clear').onclick = () => { F.kind = null; F.pain = null; render(); };
+$('#q').oninput = e => { F.q = e.target.value; const pos = e.target.selectionStart; renderList(); const q = $('#q'); q.focus(); q.setSelectionRange(pos,pos); };
+$('#list').innerHTML = list.length ? `<div class="list" role="list">
+<div class="lh" aria-hidden="true"><span>Tarea y proyecto</span><span>Responsable</span><span>Estado</span><span>Fecha meta</span><span>Motivo / siguiente paso</span></div>
+${list.map(row).join('')}</div>` : `<div class="empty"><h3>Sin tareas con este filtro</h3><p>Prueba con otro integrante o quita el filtro.</p></div>`;
+document.querySelectorAll('.lr').forEach(b => b.onclick = () => openSheet(b.dataset.id));
+}
+function statePills(t, alertsToo=true){
+const st = t.estado==='progress' ? '<span class="pill"><span class="dot c-progress"></span>En proceso</span>' : '<span class="pill"><span class="dot c-pending"></span>Pendiente</span>';
+const al = alertsToo ? t.alerts.filter(a=>a!=='nodate').map(a=>`<span class="pill alert${a==='late'?' late':''}"><span class="dot c-${a}"></span>${a==='late'?`Atrasada ${t.delay} d`:ALERTS[a].one}</span>`).join('') : '';
+return `<span class="pills">${st}${al}</span>`;
+}
+function dateCell(t){
+if(!t.plan) return `<span class="none">Sin fecha meta</span>`;
+const l = t.left;
+const sub = l<0 ? `<small class="bad">Venció hace ${plural(-l,'día','días')}</small>` : l===0 ? '<small>Vence hoy</small>' : `<small>En ${plural(l,'día','días')}</small>`;
+return `<b>${fmtShort(t.plan)}</b>${sub}`;
+}
+function whyLine(t){
+const parts = [];
+if(t.motivo) parts.push(`<span class="m">${esc(t.motivo)}</span>`);
+else if(isPain(t)) parts.push(`<span class="m none">${NO_MOTIVO}</span>`);
+if(t.depende) parts.push(`Depende de ${esc(t.depende)}`);
+else if(t.retraso && isPain(t)) parts.push(`<span class="o">${esc(t.retraso)}</span>`);
+return parts.length ? parts.join(' · ') : '<span class="muted">—</span>';
+}
+function row(t){
+return `<button type="button" role="listitem" class="lr${has(t,'late')?' is-late':''}" data-id="${esc(t.id)}">
+<span class="c-t"><span class="tt">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="tp" style="display:block">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span></span>
+<span class="c-r resp"><span class="cell-k">Responsable: </span>${t.resp?esc(t.resp):'<span class="muted">Sin responsable</span>'}</span>
+<span class="c-s">${statePills(t)}</span>
+<span class="c-d dt">${dateCell(t)}</span>
+<span class="c-w why1">${whyLine(t)}</span>
+</button>`;
+}
+
+/* ============ Ficha ============ */
+let lastFocus = null;
+function openSheet(id){
+const t = ITEMS.find(x=>x.id===id); if(!t) return;
+lastFocus = document.activeElement;
+const row = (k,v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+const unk = (v, txt) => v ? `<dd>${esc(v)}</dd>` : `<dd class="unk">${txt}</dd>`;
+const resumen = [`Responsable: ${t.resp||'sin responsable'}`, `Motivo: ${t.motivo||NO_MOTIVO}`, `Causado por: ${t.causadoPor||NO_PERSONA}`, `Siguiente paso: ${t.siguiente||t.depende||'sin registrar'}`].join(' · ');
+$('#sheetIn').innerHTML = `
+<div class="sheet-top">${statePills(t)}<button class="linkbtn" id="close" type="button">Cerrar</button></div>
+<h3 id="sheetTitle">${t.codigo?`<code style="font-size:14px;background:var(--fill);border-radius:6px;padding:1px 6px;vertical-align:3px">${esc(t.codigo)}</code> `:''}${esc(t.titulo)}</h3>
+<div class="crumb">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</div>
+<div class="dates">
+<div><div class="k">Inicio</div><div class="v">${fmt(t.inicio)}</div></div>
+<div><div class="k">Fin</div><div class="v">${fmt(t.fin)}</div></div>
+<div><div class="k">Fecha meta${t.planDeFin?' (de Fin)':''}</div><div class="v">${t.plan?fmt(t.plan):'Sin fecha meta'}</div></div>
+<div><div class="k">${has(t,'late')?'Atraso':'Faltan'}</div><div class="v" style="color:${has(t,'late')?'var(--late)':'inherit'}">${t.plan?(has(t,'late')?'+'+t.delay+' d':t.left+' d'):'—'}</div></div>
+</div>
+<dl class="chain${isPain(t)?'':' calm'}">
+<dt>Responsable</dt>${unk(t.resp,'Sin responsable')}
+<dt>Motivo del atraso</dt>${unk(t.motivo, NO_MOTIVO)}
+<dt>Quién causó el retraso</dt>${unk(t.causadoPor, NO_PERSONA)}
+<dt>Siguiente paso depende de</dt>${unk(t.depende, NO_PERSONA)}
+${t.siguiente?`<dt>Siguiente paso</dt><dd>${esc(t.siguiente)}</dd>`:''}
+<span class="line">${esc(resumen)}</span>
+</dl>
+<dl class="dl">
+${row('Observación retraso', esc(t.retraso) || '<span class="muted">Sin registrar</span>')}
+${row('Causa (Equipo / Tercero)', esc(t.causa))}
+${row('Reprogramaciones', esc(t.reprog))}
+${row('Descripción del estado', esc(t.desc) || '<span class="muted">Sin registrar</span>')}
+${row('Estado en la hoja', esc(t.estadoTxt))}
+${t.motivoFuente==='Estado'?row('Motivo tomado de','Columna Estado'):''}
+${t.extras.map(([k,v])=>row(esc(k),esc(v))).join('')}
+${t.costos.map(([k,v])=>row(esc(k.charAt(0)+k.slice(1).toLowerCase()),esc(v))).join('')}
+${/^https?:\/\//.test(t.link)?row('Entrega',`<a href="${esc(t.link)}" target="_blank" rel="noopener">Abrir enlace</a>`):''}
+${row('Pestaña',esc(t.hoja))}
+</dl>`;
+document.body.classList.add('open'); $('#sheet').focus(); $('#close').onclick = closeSheet;
+}
+function closeSheet(){ document.body.classList.remove('open'); if(lastFocus) lastFocus.focus(); }
+$('#scrim').onclick = closeSheet;
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeSheet(); });
+
+/* ============ Datos ============ */
+function ingest(data){
+const updated = new Date(data?.actualizado ?? NaN);
+const tabs = data?.pestanas;
+if(!Number.isFinite(updated.getTime()) || !tabs || !Object.keys(AREAS).every(name => {
+const rows = tabs[name];
+return Array.isArray(rows) && rows.every(Array.isArray) && rows.slice(0,60).some(row => row.some(cell => norm(cell)==='estado'));
+})) throw new Error('Respuesta incompleta de la hoja');
+ITEMS = Object.keys(AREAS).flatMap(name => readSheet(name,tabs[name]));
+UPDATED = updated;
+if(!ITEMS.length){ $('#view').innerHTML = `<div class="empty"><h3>No hay tareas abiertas</h3></div>`; return; }
+if(!document.body.classList.contains('open')) render(); else renderList();
+}
+const syncTime = () => UPDATED.toLocaleString('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+let loading = false;
+async function load(){
+if(loading) return;
+loading = true; $('#refresh').disabled = true;
+$('#sync').textContent = UPDATED ? `Actualizando… · Última lectura ${syncTime()}` : 'Actualizando…';
+const controller = new AbortController();
+const timeout = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
+try{
+const url = new URL(ENDPOINT); url.searchParams.set('t', Date.now());
+const r = await fetch(url, {signal:controller.signal});
+if(!r.ok) throw new Error('HTTP '+r.status);
+const data = await r.json(); ingest(data);
+try{ localStorage.setItem(CACHE_KEY, JSON.stringify(data)); }catch(e){}
+$('#sync').textContent = `Actualizado ${syncTime()}`;
+}catch(err){
+if(UPDATED) $('#sync').textContent = `Sin actualizar · Última lectura ${syncTime()}`;
+else { $('#sync').textContent = 'No se pudo leer la hoja'; $('#view').innerHTML = `<div class="empty"><h3>No se pudo leer la hoja</h3><p>La conexión con Google Sheets no respondió. Vuelve a intentar con «Actualizar datos».</p></div>`; }
+}finally{ clearTimeout(timeout); loading = false; $('#refresh').disabled = false; }
+}
+$('#refresh').onclick = load;
+
+/* ---------- Contraseña (la misma de la página publicada) ---------- */
+const b64 = x => Uint8Array.from(atob(x), ch => ch.charCodeAt(0));
+async function unlock(pw){
+try{
+const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(ENC.s), iterations:200000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(ENC.i)}, key, b64(ENC.c));
+return new TextDecoder().decode(plain);
+}catch(e){ return null; }
+}
+function start(){
+document.body.classList.remove('locked');
+try{ const cached = localStorage.getItem(CACHE_KEY); if(cached) ingest(JSON.parse(cached)); }catch(e){}
+if(!UPDATED) $('#view').innerHTML = `<div class="empty"><h3>Cargando tareas abiertas…</h3><p>Leyendo la hoja del equipo.</p></div>`;
+load();
+setInterval(() => { if(!document.hidden && !document.body.classList.contains('open')) load(); }, AUTO_MIN*60*1000);
+}
+(async () => {
+let saved = ''; try{ saved = localStorage.getItem(PW_KEY) || ''; }catch(e){}
+if(saved){ const u = await unlock(saved); if(u){ ENDPOINT = u; start(); return; } }
+try{ localStorage.removeItem(CACHE_KEY); }catch(e){}
+$('#lock').hidden = false; $('#pw').focus();
+$('#lockForm').onsubmit = async e => {
+e.preventDefault();
+const pw = $('#pw').value; $('#lockMsg').textContent = 'Verificando…';
+const u = await unlock(pw);
+if(!u){ $('#lockMsg').textContent = 'Contraseña incorrecta.'; $('#pw').select(); return; }
+try{ localStorage.setItem(PW_KEY, pw); }catch(err){}
+ENDPOINT = u; $('#lock').hidden = true; start();
+};
+})();
+</script>
+</body>
+</html>
