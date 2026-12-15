@@ -483,8 +483,8 @@ ${groups.map(g=>`<button type="button" class="prow" data-pain="${esc(g.key)}" ar
 <div id="list"></div>
 </section>`;
 document.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { F.who = b.dataset.who; render(); });
-document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { F.kind = F.kind===b.dataset.kind ? null : b.dataset.kind; F.pain = null; render(); if(F.kind) jump(); });
-document.querySelectorAll('[data-pain]').forEach(b => b.onclick = () => { const k = b.dataset.pain; F.pain = F.pain===k ? null : k; F.kind = null; render(); if(F.pain!==null) jump(); });
+document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { F.kind = F.kind===b.dataset.kind ? null : b.dataset.kind; F.pain = null; render(); });
+document.querySelectorAll('[data-pain]').forEach(b => b.onclick = () => { const k = b.dataset.pain; F.pain = F.pain===k ? null : k; F.kind = null; render(); });
 renderList();
 }
 function jump(){ $('#lista').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); }
