@@ -119,7 +119,22 @@ section{margin-top:22px}
 .pj-h,.pj{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,2fr) 46px;gap:12px;align-items:center}
 .pj-h{font-size:12px;color:var(--ink-2);font-weight:600;padding:0 0 8px;border-bottom:1px solid var(--line)}
 .pj-h span:last-child,.pj-p{text-align:right}
-.pj{padding:9px 0;border-bottom:1px solid var(--line)}
+.pj{padding:9px 8px;margin:0 -8px;border:0;border-bottom:1px solid var(--line);background:none;width:calc(100% + 16px);text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
+.pj:hover{background:var(--fill)}
+.pj[aria-pressed="true"]{background:var(--accent-soft)}
+.pboxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pbox{display:flex;flex-direction:column;gap:10px;text-align:left;font:inherit;color:inherit;background:var(--card);border:0;border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .15s,transform .15s}
+.pbox:hover{box-shadow:0 6px 18px rgba(0,0,0,.08),0 0 0 1px var(--line);transform:translateY(-1px)}
+.pbox:focus-visible,.pj:focus-visible,.backp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pb-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:15px}
+.pb-go{font-size:22px;line-height:16px;color:var(--ink-3)}
+.pb-n{font-size:13px;color:var(--ink-2);display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pb-n strong{font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
+.pb-late{margin-left:auto;color:#B3261E;font-weight:600;font-size:12px}
+.pb-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--ink-2)}
+.pb-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.backp{border:0;background:var(--card);box-shadow:0 0 0 1px var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;margin:0 0 12px}
+.backp:hover{background:var(--fill)}
 .pj:last-child{border-bottom:0}
 .pj-n{font-weight:600;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pj-n small{display:block;font-weight:400;color:var(--ink-2);font-size:12px}
@@ -440,7 +455,7 @@ return out;
 
 /* ============ Estado de la vista ============ */
 let ITEMS = [], UPDATED = null;
-const F = {who:'todos', kind:null, pain:null, q:''};
+const F = {who:'todos', kind:null, pain:null, proj:null, q:''};
 const has = (t,a) => t.alerts.includes(a);
 const personOf = t => norm(t.resp).split(/[^a-z]+/).filter(Boolean);
 function whoItems(k){ return k==='todos' ? ITEMS : ITEMS.filter(t => personOf(t).includes(k)); }
@@ -474,12 +489,13 @@ if(a.plan && b.plan && +a.plan!==+b.plan) return a.plan-b.plan;      // atrasada
 return String(a.codigo||a.titulo).localeCompare(String(b.codigo||b.titulo),'es',{numeric:true});
 });
 }
-function visible(){
+function visible(allProj){
 const base = whoItems(F.who);
 const q = norm(F.q);
 return sortList(base.filter(t =>
 (!F.kind || kindOf(t,F.kind)) &&
 (F.pain===null || painOf(t).has(F.pain)) &&
+(allProj || F.proj===null || t.grupo===F.proj) &&
 (!q || norm([t.codigo,t.titulo,t.grupo,t.resp,t.estadoTxt,t.retrasoPor.join(' '),t.hist.map(h=>h.que+' '+h.resp).join(' '),t.retraso,t.desc].join(' ')).includes(q))));
 }
 
@@ -516,16 +532,17 @@ ${['late','nodate'].map(a=>`<button type="button" class="chip${k(a)?'':' zero'}"
 <p class="total">${plural(base.length,'tarea abierta','tareas abiertas')} de ${esc(whoName)}. Toca una tarjeta para ver su análisis y sus tareas. «Vencida» es la que pasó su fecha meta sin reprogramarse en RETRASOS.</p>
 </section>
 
-${F.kind===null ? `<section>${anaResumen(base)}</section>` : F.kind==='pain' ? `<section>${anaDolor(base, whoName)}</section>` : ''}
+${F.kind==='pain' ? `<section>${anaDolor(base, whoName)}</section>` : `<section>${anaResumen(F.kind ? base.filter(t=>kindOf(t,F.kind)) : base, F.kind)}</section>`}
 
 <section id="lista">
-<div class="sec-h"><h2>${F.kind===null && F.pain===null ? 'Tareas por proyecto' : 'Tareas'}</h2><p>Vencidas primero, luego por fecha meta más cercana. Las que no tienen fecha meta van al final.</p></div>
+<div class="sec-h"><h2>${F.proj!==null ? esc(F.proj) : 'Tareas por proyecto'}</h2><p>${F.proj!==null ? 'Vencidas primero, luego por fecha meta más cercana. Las que no tienen fecha meta van al final.' : 'Toca un proyecto para ver sus tareas.'}</p></div>
 <div class="listbar" id="listbar"></div>
 <div id="list"></div>
 </section>`;
 document.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { F.who = b.dataset.who; render(); });
 document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { F.kind = F.kind===b.dataset.kind ? null : b.dataset.kind; F.pain = null; render(); });
 document.querySelectorAll('[data-pain]').forEach(b => b.onclick = () => { const k = b.dataset.pain; F.pain = F.pain===k ? null : k; F.kind = 'pain'; render(); });
+bindProj();
 renderList();
 }
 
@@ -540,26 +557,55 @@ return `<svg class="donut" viewBox="0 0 140 140" role="img" aria-label="${esc(vi
 <text x="70" y="72" text-anchor="middle" class="dn">${total}</text><text x="70" y="90" text-anchor="middle" class="dlab">${esc(label)}</text></svg>`;
 }
 
-/* Sin nada seleccionado: pendientes vs en proceso, en total y por proyecto */
-function anaResumen(base){
-if(!base.length) return '';
-const p = base.filter(t=>t.estado==='pending').length, g = base.length - p;
-const pct = n => Math.round(n/base.length*100);
-const by = new Map();
-base.forEach(t => { const x = by.get(t.grupo) || {n:t.grupo,p:0,g:0}; t.estado==='pending' ? x.p++ : x.g++; by.set(t.grupo,x); });
-const rows = [...by.values()].sort((a,b) => (b.p+b.g)-(a.p+a.g) || a.n.localeCompare(b.n,'es'));
-const max = Math.max(...rows.map(r=>r.p+r.g));
-return `<div class="sec-h"><h2>Pendientes y en proceso por proyecto</h2><p>Qué parte de las tareas abiertas ya está en marcha. Pasa el cursor por una barra para ver el detalle.</p></div>
+/* Segmentos de las barras por proyecto, según la tarjeta elegida: [etiqueta, color, condición, clase del número] */
+const GRAY = '#D1D1D6';
+const SING = {'Pendiente':'pendiente','Reprogramadas':'reprogramada','Vencidas sin registrar':'vencida sin registrar','Vencidas':'vencida'};
+const PLUR = {'Pendiente':'pendientes'};
+const segWord = (sg,n) => n===1 ? (SING[sg[0]]||sg[0].toLowerCase()) : (PLUR[sg[0]]||sg[0].toLowerCase());
+function segsFor(mode){
+if(mode==='pain') return [['Reprogramadas','var(--wait)',t=>t.hist.length>0,''],['Vencidas sin registrar','var(--late)',t=>!t.hist.length && has(t,'late'),'g']];
+if(mode==='pending' || mode==='progress') return [['Al día',`var(--${mode})`,t=>!!t.plan && !has(t,'late'),mode==='progress'?'g':''],['Vencidas','var(--late)',t=>has(t,'late'),'g'],['Sin fecha meta',GRAY,t=>!t.plan && !has(t,'late'),'']];
+return [['Pendiente','var(--pending)',t=>t.estado==='pending',''],['En proceso','var(--progress)',t=>t.estado!=='pending','g']];
+}
+function projRows(list, mode){
+const segs = segsFor(mode), by = new Map();
+list.forEach(t => { if(!by.has(t.grupo)) by.set(t.grupo,{n:t.grupo,ts:[]}); by.get(t.grupo).ts.push(t); });
+return [...by.values()].map(r => ({...r, c:segs.map(sg=>r.ts.filter(sg[2]).length),
+dias:r.ts.reduce((s,t)=>s+t.hist.reduce((x,h)=>x+Math.max(0,h.dias||0),0),0)}))
+.sort((a,b) => mode==='pain' ? b.dias-a.dias || b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es') : b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es'));
+}
+const rightOf = (mode,r) => mode==='pain' ? (r.dias?'+'+r.dias+' d':'—') : Math.round(r.c[1]/r.ts.length*100)+'%';
+const rightHead = mode => mode==='pain' ? 'Días corridos' : mode ? '% vencidas' : '% en proceso';
+function sbar(segs, c, w){ return `<span class="sbar" style="width:${w}%">${segs.map((sg,i)=>c[i]?`<i class="${sg[3]}" style="flex:${c[i]};background:${sg[1]}"><em>${c[i]}</em></i>`:'').join('')}</span>`; }
+/* Una barra por proyecto; cada fila es un botón que muestra las tareas del proyecto */
+function projCard(list, mode, bare){
+const segs = segsFor(mode), rows = projRows(list, mode), max = Math.max(1,...rows.map(r=>r.ts.length));
+const inner = `<div class="pj-h"><span>Proyecto</span><span>${segs.map(sg=>sg[0]).join(' · ')}</span><span>${rightHead(mode)}</span></div>
+${rows.map(r => `<button type="button" class="pj" data-proj="${esc(r.n)}" aria-pressed="${F.proj===r.n}" title="${esc(r.n)}: ${segs.map((sg,i)=>`${r.c[i]} ${sg[0].toLowerCase()}`).join(', ')}. Toca para ver sus tareas.">
+<span class="pj-n">${esc(r.n)}<small>${plural(r.ts.length,'tarea','tareas')}</small></span>
+<span class="pj-t">${sbar(segs, r.c, Math.max(10,r.ts.length/max*100))}</span>
+<b class="pj-p">${rightOf(mode,r)}</b></button>`).join('')}`;
+return bare ? inner : `<div class="card">${inner}</div>`;
+}
+const ANA_T = {
+none:['Pendientes y en proceso por proyecto','Qué parte de las tareas abiertas ya está en marcha. Toca un proyecto para ver solo sus tareas.','abiertas','Total abiertas'],
+pending:['Pendientes por proyecto','Cuántas pendientes van al día, vencidas o sin fecha meta. Toca un proyecto para ver solo sus tareas.','pendientes','Total pendientes'],
+progress:['En proceso por proyecto','Cuántas en proceso van al día, vencidas o sin fecha meta. Toca un proyecto para ver solo sus tareas.','en proceso','Total en proceso'],
+late:['Vencidas por proyecto','Pendientes y en proceso entre las vencidas. Toca un proyecto para ver solo sus tareas.','vencidas','Total vencidas'],
+nodate:['Sin fecha meta por proyecto','Pendientes y en proceso entre las que no tienen fecha meta. Toca un proyecto para ver solo sus tareas.','sin fecha','Total sin fecha meta']};
+function anaResumen(list, kind){
+if(!list.length) return '';
+const mode = kind==='pending'||kind==='progress' ? kind : null;
+const [h2,sub,lab,h3] = ANA_T[kind||'none'];
+const segs = segsFor(mode), tot = segs.map(sg=>list.filter(sg[2]).length);
+const pct = n => Math.round(n/list.length*100);
+return `<div class="sec-h"><h2>${h2}</h2><p>${sub}</p></div>
 <div class="ana-grid">
-<div class="card donut-card"><h3 style="align-self:flex-start">Total abiertas</h3>
-${donut([[p,'var(--pending)','Pendiente'],[g,'var(--progress)','En proceso']], base.length, 'abiertas')}
-<div class="leg"><span><i style="background:var(--pending)"></i>Pendiente <b>${pct(p)}%</b> · ${p}</span><span><i style="background:var(--progress)"></i>En proceso <b>${pct(g)}%</b> · ${g}</span></div></div>
-<div class="card"><div class="pj-h"><span>Proyecto</span><span>Pendiente · En proceso</span><span>% en proceso</span></div>
-${rows.map(r => { const n = r.p + r.g; return `<div class="pj" title="${esc(r.n)}: ${r.p} pendientes (${Math.round(r.p/n*100)}%), ${r.g} en proceso (${Math.round(r.g/n*100)}%)">
-<span class="pj-n">${esc(r.n)}<small>${plural(n,'tarea','tareas')}</small></span>
-<span class="pj-t"><span class="sbar" style="width:${Math.max(10,n/max*100)}%">${r.p?`<i style="flex:${r.p};background:var(--pending)"><em>${r.p}</em></i>`:''}${r.g?`<i class="g" style="flex:${r.g};background:var(--progress)"><em>${r.g}</em></i>`:''}</span></span>
-<b class="pj-p">${Math.round(r.g/n*100)}%</b></div>`; }).join('')}
-</div></div>`;
+<div class="card donut-card"><h3 style="align-self:flex-start">${h3}</h3>
+${donut(segs.map((sg,i)=>[tot[i],sg[1],sg[0]]), list.length, lab)}
+<div class="leg">${segs.map((sg,i)=>`<span><i style="background:${sg[1]}"></i>${sg[0]} <b>${pct(tot[i])}%</b> · ${tot[i]}</span>`).join('')}</div></div>
+${projCard(list, mode)}
+</div>`;
 }
 
 /* Tarjeta «Puntos de dolor»: análisis y posibles mejoras, solo con lo registrado en RETRASOS */
@@ -592,6 +638,12 @@ return `<div class="sec-h"><h2>Análisis de puntos de dolor</h2><p>De ${esc(whoN
 <div class="tile"><span>Reprogramadas</span><strong>${rep}</strong><span>${plural(rep2,'con 2 o más cambios','con 2 o más cambios')}</span></div>
 <div class="tile"><span>Vencidas sin registrar</span><strong class="${sinReg?'bad':''}">${sinReg}</strong><span>Sin fila en RETRASOS</span></div>
 </div>
+${pain.length?`<div class="ana-grid" style="margin-bottom:12px">
+<div class="card donut-card"><h3 style="align-self:flex-start">Tareas con dolor</h3>
+${donut([[rep,'var(--wait)','Reprogramadas'],[sinReg,'var(--late)','Vencidas sin registrar']], pain.length, 'con dolor')}
+<div class="leg"><span><i style="background:var(--wait)"></i>Reprogramadas <b>${Math.round(rep/pain.length*100)}%</b> · ${rep}</span><span><i style="background:var(--late)"></i>Vencidas sin registrar <b>${Math.round(sinReg/pain.length*100)}%</b> · ${sinReg}</span></div></div>
+<div class="card" style="padding-top:14px"><h3>Puntos de dolor por proyecto<small>Toca un proyecto para ver solo sus tareas con dolor.</small></h3>${projCard(pain,'pain',true)}</div>
+</div>`:''}
 <div class="ana-grid">
 <div class="card donut-card"><h3 style="align-self:flex-start">Tareas abiertas</h3>
 ${donut([[base.length-pain.length,'#D1D1D6','Sin retraso'],[rep,'var(--wait)','Reprogramadas'],[sinReg,'var(--late)','Vencidas sin registrar']], base.length, 'abiertas')}
@@ -613,22 +665,38 @@ ${groups.length ? groups.map(g=>`<button type="button" class="prow" data-pain="$
 }
 function jump(){ $('#lista').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); }
 function renderList(){
-const list = visible();
 const act = F.pain!==null ? (F.pain===''?NO_MOTIVO:'Retraso por: '+(painGroups(ITEMS).find(g=>g.key===F.pain)?.label||F.pain)) : F.kind ? ALERTS[F.kind].label : '';
+const list = visible();
 $('#listbar').innerHTML = `${act?`<span class="active">${esc(act)}<button type="button" id="clear">Quitar</button></span>`:''}<span class="count">${plural(list.length,'tarea','tareas')}</span>
 <input class="search" id="q" type="search" placeholder="Buscar código, tarea o proyecto" value="${esc(F.q)}" aria-label="Buscar">`;
 if($('#clear')) $('#clear').onclick = () => { F.kind = null; F.pain = null; render(); };
 $('#q').oninput = e => { F.q = e.target.value; const pos = e.target.selectionStart; renderList(); const q = $('#q'); q.focus(); q.setSelectionRange(pos,pos); };
-$('#list').innerHTML = list.length ? `<div class="list" role="list">
+const showBoxes = F.proj===null && !F.q.trim();
+const mode = F.kind==='pain' ? 'pain' : F.kind==='pending'||F.kind==='progress' ? F.kind : null;
+const back = F.proj!==null ? `<button type="button" class="backp" id="backp"><span aria-hidden="true">‹</span> Todos los proyectos</button>` : '';
+$('#list').innerHTML = !list.length ? `${back}<div class="empty"><h3>Sin tareas con este filtro</h3><p>Prueba con otro integrante, otro proyecto o quita el filtro.</p></div>`
+: showBoxes ? boxes(list, mode)
+: `${back}<div class="list" role="list">
 <div class="lh" aria-hidden="true"><span>Tarea y proyecto</span><span>Responsable</span><span>Estado</span><span>Fecha meta</span><span>Retraso por · responsable</span></div>
-${F.kind===null && F.pain===null ? byProject(list) : list.map(row).join('')}</div>` : `<div class="empty"><h3>Sin tareas con este filtro</h3><p>Prueba con otro integrante o quita el filtro.</p></div>`;
+${list.map(row).join('')}</div>`;
+if($('#backp')) $('#backp').onclick = () => { F.proj = null; render(); jump(); };
 document.querySelectorAll('.lr').forEach(b => b.onclick = () => openSheet(b.dataset.id));
+bindProj($('#list'));
 }
-function byProject(list){
-const m = new Map(); list.forEach(t => { if(!m.has(t.grupo)) m.set(t.grupo,[]); m.get(t.grupo).push(t); });
-return [...m].sort((a,b)=>b[1].length-a[1].length || a[0].localeCompare(b[0],'es')).map(([g,ts]) => {
-const p = ts.filter(t=>t.estado==='pending').length;
-return `<div class="lg"><b>${esc(g)}</b><span>${plural(p,'pendiente','pendientes')} · ${ts.length-p} en proceso</span></div>${ts.map(row).join('')}`; }).join('');
+/* Un clic en un proyecto (gráfica o cajita) muestra solo sus tareas */
+function bindProj(root=document){
+root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => { const g = b.dataset.proj; F.proj = F.proj===g ? null : g; render(); jump(); });
+}
+/* Cajitas por proyecto, cada una con su barra */
+function boxes(list, mode){
+const segs = segsFor(mode), rows = projRows(list, mode);
+return `<div class="pboxes">${rows.map(r => { const late = r.ts.filter(t=>has(t,'late')).length;
+return `<button type="button" class="pbox" data-proj="${esc(r.n)}" title="Ver las tareas de ${esc(r.n)}">
+<span class="pb-h"><b>${esc(r.n)}</b><span class="pb-go" aria-hidden="true">›</span></span>
+<span class="pb-n"><strong>${r.ts.length}</strong> ${r.ts.length===1?'tarea':'tareas'}${late?`<span class="pb-late">${plural(late,'vencida','vencidas')}</span>`:''}</span>
+${sbar(segs, r.c, 100)}
+<span class="pb-leg">${segs.map((sg,i)=>r.c[i]?`<span><i style="background:${sg[1]}"></i>${r.c[i]} ${segWord(sg,r.c[i])}</span>`:'').join('')}${mode==='pain'&&r.dias?`<span>+${r.dias} d corridos</span>`:''}</span>
+</button>`; }).join('')}</div>`;
 }
 function statePills(t, alertsToo=true){
 const st = t.estado==='progress' ? '<span class="pill"><span class="dot c-progress"></span>En proceso</span>' : '<span class="pill"><span class="dot c-pending"></span>Pendiente</span>';
