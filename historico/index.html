@@ -393,14 +393,14 @@ const C = {
 codigo: findCol(head,[/^codigo$/]),
 titulo: findCol(head,[/^actividad pendiente/,/^nombre de tienda/,/^manual/,/^mantenimientos?/,/^proyecto$/,/^mueble/]),
 proyecto: cfg.porProyecto ? findCol(head,[/^proyecto$/]) : -1,
-resp: findCol(head,[/^responsable/]),
+resp: findCol(head,[/^responsable$/,/^responsable(?! del retraso)/]),
 estado: findCol(head,[/^estado$/]),
 inicio: findCol(head,[/^fecha inicio/,/^inicio$/]),
 fin: findCol(head,[/^fecha fin/,/^fin$/]),
 plan: findCol(head,[/^fecha meta$/,/^fecha meta/,/^fecha plan/,/^fin original/]),
 real: findCol(head,[/^fecha real/,/^fin actual/]),
-causa: findCol(head,[/^causa/]),
-retraso: findCol(head,[/^observacion retraso/]),
+causa: findCol(head,[/^responsable del retraso/]),
+retraso: findCol(head,[/^causa del retraso/,/^observacion retraso/]),
 desc: findCol(head,[/^descripcion del estado/,/^observaciones?$/,/^comentarios/]),
 link: findCol(head,[/^link/])
 };
@@ -600,8 +600,8 @@ const cols = [
 {k:'plan', t:'Fecha meta', v:t=>t.plan?+t.plan:Infinity, h:t=>fmt(t.plan), cls:'nw'},
 {k:'delay', t:'Diferencia', v:t=>t.delay ?? -Infinity, h:t=>t.delay===null?'<span class="muted">—</span>':(t.delay>0?'+'+t.delay+' d':t.delay+' d'), cls:t=>'delta'+(t.delay>0?' pos':'')},
 {k:'crit', t:'Criterio de fecha', v:t=>crit(t)[0], h:t=>`<span>${crit(t)[1]}</span>`, cls:t=>'crit '+crit(t)[2]},
-{k:'causa', t:'Causa del retraso', v:t=>norm(t.causa), h:t=>t.causa?esc(t.causa):'<span class="muted">—</span>'},
-{k:'retraso', t:'Observación retraso', v:t=>norm(t.retraso), h:t=>{ if(t.status==='late') return `<span class="why-cell">${t.retraso?short(t.retraso,110):''}</span>`; return t.retraso?short(t.retraso,90):'<span class="muted">—</span>'; }, cls:'clip'},
+{k:'causa', t:'Responsable del retraso', v:t=>norm(t.causa), h:t=>t.causa?esc(t.causa):'<span class="muted">—</span>'},
+{k:'retraso', t:'Causa del retraso', v:t=>norm(t.retraso), h:t=>{ if(t.status==='late') return `<span class="why-cell">${t.retraso?short(t.retraso,110):''}</span>`; return t.retraso?short(t.retraso,90):'<span class="muted">—</span>'; }, cls:'clip'},
 ...(hasCost?[{k:'costo', t:'Costo', v:t=>t.costos.map(c=>c[1]).join(' '), h:t=>t.costos.map(c=>esc(c[1])).join('<br>')||'<span class="muted">—</span>'}]:[]),
 ...(showGroup?[]:extraHeads(g.items).map(x=>({k:'x:'+x, t:esc(x), v:t=>norm(extra(t,x)), h:t=>{ const v = extra(t,x); return v?short(v,80):'<span class="muted">—</span>'; }, cls:'det'})))
 ];
@@ -694,7 +694,7 @@ return `<button class="ni${late?' is-late':''}${t.status==='done'?' is-done':''}
 <span><span class="t">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="g">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span><span class="meta2"><span class="pill2">${dot(t.status)}Estado: <b>${esc(t.estadoTxt)}</b></span></span>${t.desc?`<span class="desc-st">${esc(t.desc)}</span>`:'<span class="desc-st empty-st">Sin descripción del estado</span>'}</span>
 <span class="track" aria-hidden="true"><i style="width:${w}%;background:${color}"></i></span>
 <span class="when">${when}<small>${sub}</small></span>
-${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):''}${t.causa?`${why?' · ':''}Causa: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
+${late && !small ? `<span class="why-late"><b>Por qué se retrasa:</b> ${why?esc(why):''}${t.causa?`${why?' · ':''}Responsable: <b>${esc(t.causa)}</b>`:''}</span>` : ''}
 </button>`;
 }
 
@@ -718,7 +718,7 @@ $('#view').innerHTML = `
 <div class="cause">${eq?`<div style="flex:${eq};background:var(--accent)">${pct(eq,tot)}%</div>`:''}${te?`<div style="flex:${te};background:var(--progress)">${pct(te,tot)}%</div>`:''}${nd?`<div style="flex:${nd};background:#D1D1D6;color:var(--ink)">${pct(nd,tot)}%</div>`:''}</div>
 <div class="leg"><span><i style="background:var(--accent)"></i>Equipo ${eq}</span><span><i style="background:var(--progress)"></i>Tercero ${te}</span><span><i style="background:#D1D1D6"></i>Sin causa registrada ${nd}</span></div>
 <div class="kp3"><div><b>${avg}</b><span>días de retraso promedio</span></div><div><b>${measured.length?pct(onTime,measured.length)+'%':'—'}</b><span>entregadas a tiempo (de ${measured.length} medidas)</span></div><div><b>${pct(all.filter(t=>t.plan).length,all.length)}%</b><span>tareas con fecha meta</span></div></div>
-${nd?`<p class="note">Llenar «Causa del retraso» y «Observación retraso» en la hoja completa este análisis.</p>`:''}
+${nd?`<p class="note">Llenar «Responsable del retraso» y «Causa del retraso» en RETRASOS completa este análisis.</p>`:''}
 </div>
 <div class="kpi-box" style="display:block;margin:0">
 <b>Dónde se acumulan</b>
@@ -743,8 +743,8 @@ const t = ITEMS.find(x=>x.id===id); if(!t) return;
 lastFocus = document.activeElement;
 const row = (k,v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
 let why = '';
-if(t.status==='late') why = `<div class="why"><b>Atrasada ${t.delay} días.</b> ${t.retraso?esc(t.retraso):''}${t.causa?`<br>Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
-else if(t.status==='done' && t.delay>0) why = `<div class="why"><b>Entregada ${t.delay} días después de lo planeado.</b> ${esc(t.retraso)}${t.causa?` Causa: <b>${esc(t.causa)}</b>`:''}</div>`;
+if(t.status==='late') why = `<div class="why"><b>Atrasada ${t.delay} días.</b> ${t.retraso?esc(t.retraso):''}${t.causa?`<br>Responsable: <b>${esc(t.causa)}</b>`:''}</div>`;
+else if(t.status==='done' && t.delay>0) why = `<div class="why"><b>Entregada ${t.delay} días después de lo planeado.</b> ${esc(t.retraso)}${t.causa?` Responsable: <b>${esc(t.causa)}</b>`:''}</div>`;
 else if(t.status==='done' && t.delay!==null) why = `<div class="why ok"><b>Entregada a tiempo.</b></div>`;
 $('#sheetIn').innerHTML = `
 <div class="sheet-top"><span class="stl">${dot(t.status)}${ST[t.status].label}</span><button class="linkbtn" id="close" type="button">Cerrar</button></div>
@@ -754,7 +754,7 @@ $('#sheetIn').innerHTML = `
 ${why}
 <dl class="dl">
 ${row('Estado',esc(t.estadoTxt))}${row('Descripción del estado',esc(t.desc)||'<span class="muted">Sin registrar</span>')}${row('Responsable',esc(t.resp))}
-${row('Causa del retraso',esc(t.causa))}${row('Observación retraso',esc(t.retraso))}
+${row('Responsable del retraso',esc(t.causa))}${row('Causa del retraso',esc(t.retraso))}
 ${t.extras.map(([k,v])=>row(esc(k),esc(v))).join('')}
 ${t.costos.map(([k,v])=>row(esc(k.charAt(0)+k.slice(1).toLowerCase()),esc(v))).join('')}
 ${/^https?:\/\//.test(t.link)?row('Entrega',`<a href="${esc(t.link)}" target="_blank" rel="noopener">Abrir enlace</a>`):''}
