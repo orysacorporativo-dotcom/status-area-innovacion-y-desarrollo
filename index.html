@@ -325,8 +325,13 @@ const inicio = parseDate(get(r,C.inicio)), fin = parseDate(get(r,C.fin));
 const metaHoja = parseDate(get(r,C.plan));
 /* Misma regla que la página publicada: si no hay Fecha meta, se usa la FECHA FIN de la tarea abierta. */
 const codigo = get(r,C.codigo);
-const hist = (codigo && RET[norm(codigo)]) || [];
+const hist = ((codigo && RET[norm(codigo)]) || []).map(h => ({...h}));
 const ultNueva = hist.length ? hist[hist.length-1].nueva : null;
+/* Si el script no alcanzó a llenar «Meta anterior», se deduce: la fila anterior, o la Fecha meta que sigue en la hoja. */
+hist.forEach((h,i) => {
+if(!h.anterior) h.anterior = i ? hist[i-1].nueva : (metaHoja && ultNueva && metaHoja < ultNueva ? metaHoja : null);
+if(!h.dias && h.anterior && h.nueva) h.dias = days(h.nueva, h.anterior);
+});
 /* Fecha meta vigente: la de la hoja; si RETRASOS tiene una nueva más tarde (el script aún no la copió), se usa esa. */
 let plan = metaHoja || fin;
 if(ultNueva && (!plan || ultNueva > plan)) plan = ultNueva;
