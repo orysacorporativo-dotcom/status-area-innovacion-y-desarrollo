@@ -9,7 +9,7 @@
 --bg:#F5F5F7; --card:#FFFFFF; --line:#E5E5EA; --fill:#F2F2F7;
 --ink:#1D1D1F; --ink-2:#6E6E73; --ink-3:#AEAEB2;
 --accent:#E6007E; --accent-soft:#FDE8F3; --blue:#0A84FF;
---progress:#3E8EF7; --wait:#F5A524; --risk:#E0B000; --late:#F04E45; --pending:#AEAEB2; --nodate:#8E8E93;
+--sel:#EE9DBE; --progress:#3E8EF7; --wait:#F5A524; --risk:#E0B000; --late:#F04E45; --pending:#AEAEB2; --nodate:#8E8E93;
 --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
 }
 *{box-sizing:border-box}
@@ -52,7 +52,7 @@ section{margin-top:22px}
 .kpi .sub b{color:#B3261E;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{border:0;background:#fff;border-radius:980px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);display:inline-flex;align-items:center;gap:8px}
-.chip[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
+
 .chip b{font-variant-numeric:tabular-nums}
 .chip.zero{color:var(--ink-3)}
 .pill.rep{background:#FFF6E5;color:#8A5A00}
@@ -65,9 +65,14 @@ section{margin-top:22px}
 .hist li .a{font-weight:600}
 .hist li small{display:block;color:var(--ink-2);font-size:12.5px}
 .hist .hint{color:var(--ink-2);font-size:12.5px;margin-top:6px}
-.kpi{border:0;background:#fff;border-radius:18px;padding:16px 18px;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:box-shadow .2s}
+.kpi{position:relative;border:0;background:#fff;border-radius:18px;padding:16px 18px;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:box-shadow .2s,background .2s}
 .kpi:hover{box-shadow:0 6px 22px rgba(0,0,0,.07)}
-.kpi[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
+.kpi[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--sel);box-shadow:none}
+.kpi[aria-pressed="true"] *,.chip[aria-pressed="true"] *{color:#fff!important}
+.kpi[aria-pressed="true"] .dot,.chip[aria-pressed="true"] .dot{background:#fff!important}
+.tap{position:absolute;top:14px;right:16px;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.tap svg{width:15px;height:15px;flex:none}
+.kpi:hover .tap{color:var(--ink)}
 .kpi .lab{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
 .kpi strong{display:block;font-size:34px;letter-spacing:-.03em;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
 .kpi small{color:var(--ink-2);font-size:12px}
@@ -371,14 +376,15 @@ const out = {};
 if(!Array.isArray(rows) || !rows.length) return out;
 const head = rows[0].map(h => String(h).replace(/\s+/g,' ').trim());
 const c = {fecha:findCol(head,[/^fecha registro/]), cod:findCol(head,[/^codigo/]), ant:findCol(head,[/^meta anterior/]),
-nueva:findCol(head,[/^nueva fecha meta/]), por:findCol(head,[/^retraso por/]), que:findCol(head,[/^que paso/,/^observacion/])};
+nueva:findCol(head,[/^nueva fecha meta/]), por:findCol(head,[/^retraso por/]), que:findCol(head,[/^que paso/,/^observacion/]),
+resp:findCol(head,[/^responsable del retraso/,/^responsable/])};
 if(c.cod<0) return out;
 const g = (r,i) => i>=0 ? String(r[i] ?? '').trim() : '';
 rows.slice(1).forEach(r => {
 const cod = norm(g(r,c.cod)); if(!cod) return;
 const anterior = parseDate(g(r,c.ant)), nueva = parseDate(g(r,c.nueva));
 if(!nueva && !g(r,c.por) && !g(r,c.que)) return;
-(out[cod] ||= []).push({fecha:parseDate(g(r,c.fecha)), anterior, nueva, por:g(r,c.por), que:g(r,c.que),
+(out[cod] ||= []).push({fecha:parseDate(g(r,c.fecha)), anterior, nueva, por:g(r,c.por), que:g(r,c.que), resp:g(r,c.resp),
 dias: anterior && nueva ? days(nueva, anterior) : 0});
 });
 return out;
@@ -403,9 +409,10 @@ return keys;
 
 function painGroups(list){
 const m = new Map();
-const g = (k,label) => { if(!m.has(k)) m.set(k,{key:k,label,items:new Set(),dias:0,cambios:0,late:0}); return m.get(k); };
+const g = (k,label) => { if(!m.has(k)) m.set(k,{key:k,label,items:new Set(),dias:0,cambios:0,late:0,resp:new Map()}); return m.get(k); };
 list.forEach(t => {
-t.hist.forEach(h => { const x = g(norm(h.por||SIN_AREA), h.por||SIN_AREA); x.items.add(t); x.dias += Math.max(0,h.dias||0); x.cambios++; });
+t.hist.forEach(h => { const x = g(norm(h.por||SIN_AREA), h.por||SIN_AREA); x.items.add(t); x.dias += Math.max(0,h.dias||0); x.cambios++;
+const rk = h.resp||'Sin registrar'; x.resp.set(rk,(x.resp.get(rk)||0)+1); });
 if(has(t,'late') && !t.hist.length) g('', NO_MOTIVO).items.add(t);
 });
 return [...m.values()].map(x => ({...x, items:[...x.items], n:x.items.size, late:[...x.items].filter(t=>has(t,'late')).length}))
@@ -425,10 +432,11 @@ const q = norm(F.q);
 return sortList(base.filter(t =>
 (!F.kind || kindOf(t,F.kind)) &&
 (F.pain===null || painOf(t).has(F.pain)) &&
-(!q || norm([t.codigo,t.titulo,t.grupo,t.resp,t.estadoTxt,t.retrasoPor.join(' '),t.hist.map(h=>h.que).join(' '),t.retraso,t.desc].join(' ')).includes(q))));
+(!q || norm([t.codigo,t.titulo,t.grupo,t.resp,t.estadoTxt,t.retrasoPor.join(' '),t.hist.map(h=>h.que+' '+h.resp).join(' '),t.retraso,t.desc].join(' ')).includes(q))));
 }
 
 /* ============ Vista ============ */
+const TAP = on => `<span class="tap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0V11"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.7-2.3L4.4 14.8a1.5 1.5 0 0 1 2.3-1.9L9 15V11"/></svg>${on?'Toca para quitar el filtro':'Toca para ver las tareas'}</span>`;
 const avatar = pp => `<span class="av" style="background:${pp.c}">${pp.n[0]}${pp.img?`<img src="${pp.img}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
 function render(){
 const base = whoItems(F.who);
@@ -448,7 +456,7 @@ ${PEOPLE.map(p=>`<button type="button" data-who="${p.k}" aria-pressed="${F.who==
 <section>
 <div class="kpis">
 ${['pending','progress'].map(a=>`<button type="button" class="kpi${k(a)?'':' zero'}" data-kind="${a}" aria-pressed="${F.kind===a}">
-<span class="lab"><span class="dot c-${a}"></span>${ALERTS[a].label}</span><strong>${k(a)}</strong>
+<span class="lab"><span class="dot c-${a}"></span>${ALERTS[a].label}</span>${TAP(F.kind===a)}<strong>${k(a)}</strong>
 <span class="sub">${kv(a)?`<b>${plural(kv(a),'vencida','vencidas')}</b>`:'<span>Ninguna vencida</span>'}<span>${plural(base.filter(t=>kindOf(t,a)&&t.hist.length).length,'reprogramada','reprogramadas')}</span></span></button>`).join('')}
 </div>
 <div class="chips">
@@ -458,12 +466,12 @@ ${['late','nodate'].map(a=>`<button type="button" class="chip${k(a)?'':' zero'}"
 </section>
 
 <section>
-<div class="sec-h"><h2>Puntos de dolor</h2><p>Cuánto se ha corrido la fecha meta, según el área que causó el retraso (pestaña RETRASOS). Toca una barra para ver sus tareas.</p></div>
+<div class="sec-h"><h2>Puntos de dolor</h2><p>Cuánto se ha corrido la fecha meta por área, y quién fue responsable del retraso (pestaña RETRASOS). Toca una barra para ver sus tareas.</p></div>
 ${groups.length ? `<div class="pain">
 ${groups.map(g=>`<button type="button" class="prow" data-pain="${esc(g.key)}" aria-pressed="${F.pain===g.key}">
 <span class="mot${g.key===''?' none':''}">${esc(g.label)}<small>${g.key===''?'Pasaron su fecha meta y nadie registró por qué':plural(g.n,'tarea','tareas')+' · '+plural(g.cambios,'cambio de fecha','cambios de fecha')}</small></span>
 <span class="pbar"><span class="tw" aria-hidden="true"><span class="track" style="width:${Math.max(6,(g.key===''?g.n:g.dias)/maxN*100)}%"><i style="width:100%;background:${g.key===''?'var(--late)':'var(--wait)'}"></i></span></span><b>${g.key===''?g.n:'+'+g.dias+' d'}</b></span>
-<span class="next${g.late?'':' muted'}"><span>Vencidas hoy</span>${g.late?plural(g.late,'tarea','tareas'):'Ninguna'}</span>
+<span class="next${g.key===''?' muted':''}"><span>Responsable del retraso</span>${g.key===''?'Sin registrar':[...g.resp].sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+(c>1?` (${c})`:'')).join(', ')}${g.late?`<span style="color:#B3261E;margin-top:2px">${plural(g.late,'vencida hoy','vencidas hoy')}</span>`:''}</span>
 </button>`).join('')}
 <div class="pain-leg"><span><i style="background:var(--wait)"></i>Días que se corrió la fecha meta por esa área</span><span><i style="background:var(--late)"></i>Vencidas sin registrar</span></div>
 </div>` : `<div class="empty"><h3>Sin puntos de dolor</h3><p>${esc(whoName)} no tiene tareas reprogramadas ni vencidas.</p></div>`}
@@ -488,7 +496,7 @@ $('#listbar').innerHTML = `${act?`<span class="active">${esc(act)}<button type="
 if($('#clear')) $('#clear').onclick = () => { F.kind = null; F.pain = null; render(); };
 $('#q').oninput = e => { F.q = e.target.value; const pos = e.target.selectionStart; renderList(); const q = $('#q'); q.focus(); q.setSelectionRange(pos,pos); };
 $('#list').innerHTML = list.length ? `<div class="list" role="list">
-<div class="lh" aria-hidden="true"><span>Tarea y proyecto</span><span>Responsable</span><span>Estado</span><span>Fecha meta</span><span>Retraso por</span></div>
+<div class="lh" aria-hidden="true"><span>Tarea y proyecto</span><span>Responsable</span><span>Estado</span><span>Fecha meta</span><span>Retraso por · responsable</span></div>
 ${list.map(row).join('')}</div>` : `<div class="empty"><h3>Sin tareas con este filtro</h3><p>Prueba con otro integrante o quita el filtro.</p></div>`;
 document.querySelectorAll('.lr').forEach(b => b.onclick = () => openSheet(b.dataset.id));
 }
@@ -506,7 +514,7 @@ return `<b>${fmtShort(t.plan)}</b>${sub}${rep}`;
 }
 function whyLine(t){
 if(t.hist.length){ const h = t.hist[t.hist.length-1];
-return `<span class="m">${esc(h.por||SIN_AREA)}</span>${h.que?` · <span class="o">${esc(h.que)}</span>`:''}`; }
+return `<span class="m">${esc(h.por||SIN_AREA)}</span>${h.resp?` · ${esc(h.resp)}`:''}${h.que?` · <span class="o">${esc(h.que)}</span>`:''}`; }
 if(has(t,'late')) return `<span class="m none">Sin registrar en RETRASOS</span>`;
 return '<span class="muted">—</span>';
 }
@@ -529,9 +537,9 @@ const row = (k,v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
 const fD = d => d ? fmtShort(d) : '¿?';
 const histHtml = t.hist.length ? `<div class="hist">
 <div class="big">Meta original <b>${fD(t.original)}</b> → meta actual <b>${fD(t.plan)}</b>${t.corrido>0?` · <b>+${t.corrido} días</b>`:''} · ${plural(t.hist.length,'reprogramación','reprogramaciones')}</div>
-<ol>${t.hist.map(h=>`<li><span class="a">${fD(h.anterior)} → ${fD(h.nueva)} · ${esc(h.por||SIN_AREA)}</span>${h.que?`<small>${esc(h.que)}</small>`:''}${h.fecha?`<small>Registrado ${fmt(h.fecha)}</small>`:''}</li>`).join('')}</ol>
+<ol>${t.hist.map(h=>`<li><span class="a">${fD(h.anterior)} → ${fD(h.nueva)} · ${esc(h.por||SIN_AREA)}</span><small>Responsable del retraso: ${h.resp?esc(h.resp):'sin registrar'}</small>${h.que?`<small>${esc(h.que)}</small>`:''}${h.fecha?`<small>Registrado ${fmt(h.fecha)}</small>`:''}</li>`).join('')}</ol>
 </div>` : `<div class="hist${has(t,'late')?'':' calm'}"><div class="big">${t.plan?`Fecha meta <b>${fmtShort(t.plan)}</b> · sin reprogramaciones`:'<b>Sin fecha meta</b>'}</div>
-<div class="hint">${has(t,'late')?'Está vencida y no tiene registro. ':''}Si algo la retrasa, agrega una fila en la pestaña RETRASOS con su código, la nueva fecha meta, el área (Retraso por) y qué pasó.</div></div>`;
+<div class="hint">${has(t,'late')?'Está vencida y no tiene registro. ':''}Si algo la retrasa, agrega una fila en la pestaña RETRASOS con su código, la nueva fecha meta, el área (Retraso por), qué pasó y el responsable del retraso.</div></div>`;
 $('#sheetIn').innerHTML = `
 <div class="sheet-top">${statePills(t)}<button class="linkbtn" id="close" type="button">Cerrar</button></div>
 <h3 id="sheetTitle">${t.codigo?`<code style="font-size:14px;background:var(--fill);border-radius:6px;padding:1px 6px;vertical-align:3px">${esc(t.codigo)}</code> `:''}${esc(t.titulo)}</h3>
