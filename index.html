@@ -47,6 +47,7 @@ section{margin-top:22px}
 
 /* Indicadores */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dt small{display:block}
 .kpi .sub{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px;font-size:12.5px;color:var(--ink-2)}
 .kpi .sub b{color:#B3261E;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -541,7 +542,7 @@ ${histHtml}
 <dl class="dl">
 ${row('Observación retraso', esc(t.retraso) || '<span class="muted">Sin registrar</span>')}
 ${row('Causa (Equipo / Tercero)', esc(t.causa))}
-${row('Reprogramaciones', esc(t.reprog))}
+${t.hist.length?'':row('Reprogramaciones', esc(t.reprog))}
 ${row('Descripción del estado', esc(t.desc) || '<span class="muted">Sin registrar</span>')}
 ${row('Estado en la hoja', esc(t.estadoTxt))}
 ${t.extras.map(([k,v])=>row(esc(k),esc(v))).join('')}
