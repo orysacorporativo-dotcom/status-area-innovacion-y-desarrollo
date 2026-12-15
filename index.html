@@ -27,6 +27,8 @@ a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
 .demo-tag{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 7px;vertical-align:2px}
 .top-r{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--ink-2)}
 .btn-w{background:var(--ink);color:#fff;border:0;border-radius:980px;padding:8px 16px;font-weight:500;cursor:pointer;font-size:13px}
+.btn-o{background:none;color:var(--ink);border:1px solid var(--line);border-radius:980px;padding:7px 14px;font-weight:500;cursor:pointer;font-size:13px}
+.btn-o:hover{background:var(--fill)}
 .btn-w:hover{background:#000} .btn-w:disabled{opacity:.5;cursor:default}
 
 main{max-width:1240px;margin:0 auto;padding:18px 28px 60px}
@@ -190,22 +192,23 @@ body.locked header,body.locked main,body.locked footer{visibility:hidden}
 .lock-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
 .lock-card h2{margin:0;font-size:24px} .lock-card p{margin:0;color:var(--ink-2);font-size:14px}
 .lock-card input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--fill);outline:none}
+.pw{-webkit-text-security:disc;text-security:disc}
 .lock-msg{min-height:18px;color:var(--late)!important}
 </style>
 </head>
 <body class="locked">
-<div class="lock" id="lock" hidden><form class="lock-card" id="lockForm" autocomplete="off">
+<div class="lock" id="lock" hidden><div class="lock-card" id="lockForm" role="form">
 <div class="kicker">Lili Pink · Área de Innovación y Desarrollo</div>
 <h2>Status de proyectos</h2>
 <p>Escribe la contraseña para ver la página.</p>
-<input type="password" id="pw" aria-label="Contraseña" placeholder="Contraseña" required>
-<button class="btn-w" type="submit">Entrar</button>
+<input type="text" id="pw" class="pw" name="acceso-status" aria-label="Contraseña" placeholder="Contraseña" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
+<button class="btn-w" id="pwGo" type="button">Entrar</button>
 <p class="lock-msg" id="lockMsg" role="status"></p>
-</form></div>
+</div></div>
 
 <header class="top"><div class="top-in">
 <div><div class="kicker">Lili Pink · Área de Innovación y Desarrollo</div><h1>Trabajo abierto</h1></div>
-<div class="top-r"><a href="historico/" style="font-size:12.5px">Histórico completo</a><span class="sync" id="sync" role="status">Conectando…</span><button class="btn-w" id="refresh" type="button">Actualizar datos</button></div>
+<div class="top-r"><a href="historico/" style="font-size:12.5px">Histórico completo</a><span class="sync" id="sync" role="status">Conectando…</span><button class="btn-w" id="refresh" type="button">Actualizar datos</button><button class="btn-o" id="salir" type="button">Salir</button></div>
 </div></header>
 
 <main id="view"></main>
@@ -623,16 +626,17 @@ load();
 setInterval(() => { if(!document.hidden && !document.body.classList.contains('open')) load(); }, AUTO_MIN*60*1000);
 }
 (async () => {
-let saved = ''; try{ saved = localStorage.getItem(PW_KEY) || ''; }catch(e){}
-if(saved){ const u = await unlock(saved); if(u){ ENDPOINT = u; start(); return; } }
-try{ localStorage.removeItem(CACHE_KEY); }catch(e){}
+// La contraseña se pide siempre: no se guarda en el navegador.
+try{ localStorage.removeItem(PW_KEY); localStorage.removeItem(CACHE_KEY); }catch(e){}
+$('#salir').onclick = () => { try{ localStorage.removeItem(CACHE_KEY); }catch(e){} location.reload(); };
 $('#lock').hidden = false; $('#pw').focus();
-$('#lockForm').onsubmit = async e => {
-e.preventDefault();
-const pw = $('#pw').value; $('#lockMsg').textContent = 'Verificando…';
+$('#pw').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } };
+$('#pwGo').onclick = () => go();
+const go = async () => {
+const pw = $('#pw').value; if(!pw){ $('#pw').focus(); return; } $('#lockMsg').textContent = 'Verificando…';
 const u = await unlock(pw);
 if(!u){ $('#lockMsg').textContent = 'Contraseña incorrecta.'; $('#pw').select(); return; }
-try{ localStorage.setItem(PW_KEY, pw); }catch(err){}
+$('#pw').value = '';
 ENDPOINT = u; $('#lock').hidden = true; start();
 };
 })();
