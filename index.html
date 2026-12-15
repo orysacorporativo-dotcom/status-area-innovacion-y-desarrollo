@@ -289,13 +289,29 @@ const CACHE_KEY = 'status-id-abierto-cache';
 
 const AREAS = {
 'TAREAS BYVI ESPECIFICAS': {area:'Actividades por proyecto', porProyecto:true},
-'PROYECTOS MOBILIARIO': {area:'Mobiliario'},
-'RENDERS NAC': {area:'Renders nacional'},
-'RENDERS INT': {area:'Renders internacional'},
-'MANUALES': {area:'Manuales'},
-'PROTOTIPOS 2026': {area:'Prototipos 2026'},
-'PROYECTOS / MANTENIMIENTO WHOLESALE':{area:'Mantenimiento wholesale'}
+'PROYECTOS MOBILIARIO': {area:'Mobiliario', sigla:'ML'},
+'RENDERS NAC': {area:'Renders nacional', sigla:'RN'},
+'RENDERS INT': {area:'Renders internacional', sigla:'RI'},
+'MANUALES': {area:'Manuales', sigla:'MN'},
+'PROTOTIPOS 2026': {area:'Prototipos 2026', sigla:'PT'},
+'PROYECTOS / MANTENIMIENTO WHOLESALE':{area:'Mantenimiento wholesale', sigla:'MW'}
 };
+/* Proyectos como en la hoja (TAREAS BYVI y TAREAS ACTUALES), en su orden. Los subproyectos (1.1, 2.1, 2.2) van dentro de su proyecto. */
+const PROYECTOS = [
+['TL','TL · Tienda Lilibeauty',['FB']],
+['WC','WC · Wholesale y carga Minis',['EW','FM']],
+['CS','CS · Cierre de stock en Siberia'],
+['TP','TP · Traslado de pantalla'],
+['LLPB','LLPB · Planimetría Beauty'],
+['ML','ML · Proyectos mobiliario'],
+['MN','MN · Manuales'],
+['RN','RN · Renders NAC'],
+['RI','RI · Renders INT'],
+['PT','PT · Prototipos 2026'],
+['MW','MW · Proyectos / Mantenimiento wholesale']];
+const PROY_DE = {}; PROYECTOS.forEach(([k,n,subs],i) => [k,...(subs||[])].forEach(x => PROY_DE[x] = {n, i}));
+const PROY_ORD = {}; PROYECTOS.forEach(([,n],i) => PROY_ORD[n] = i);
+function proyectoDe(codigo, sigla){ const pre = String(codigo||'').toUpperCase().replace(/[^A-Z]/g,''); return PROY_DE[pre] || (sigla && PROY_DE[sigla]) || null; }
 const PEOPLE = [
 {k:'nicolas', n:'Nicolás', c:'#F7BE8F', img:'img/nicolas.jpg'},
 {k:'edwin', n:'Edwin', c:'#9CC3F0', img:'img/edwin.jpg'},
@@ -413,9 +429,12 @@ if(left<0){ alerts.push('late'); delay = -left; }
 let proyecto = cfg.porProyecto ? get(r,C.proyecto) : '';
 proyecto = proyecto.replace(/^proyecto\s*[\d.]+\s*[·\-:]\s*/i,'').trim();
 const motivoCol = get(r,C.motivo);
+const pj = proyectoDe(codigo, cfg.sigla);
+const grupo = pj ? pj.n : cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area;
+const sub = cfg.porProyecto && proyecto && pj && norm(pj.n.split(' · ').slice(1).join(' · '))!==norm(proyecto) ? proyecto : '';
 out.push({
 id: name+'#'+(hr+2+k), hoja:name, area:cfg.area,
-grupo: cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area,
+grupo, sub,
 codigo, titulo, resp:get(r,C.resp),
 estadoTxt, base, estado: base==='progress' ? 'progress' : 'pending',
 inicio, fin, plan, planDeFin: !metaHoja && !!fin && plan===fin, left, delay, alerts,
@@ -496,7 +515,7 @@ return sortList(base.filter(t =>
 (!F.kind || kindOf(t,F.kind)) &&
 (F.pain===null || painOf(t).has(F.pain)) &&
 (allProj || F.proj===null || t.grupo===F.proj) &&
-(!q || norm([t.codigo,t.titulo,t.grupo,t.resp,t.estadoTxt,t.retrasoPor.join(' '),t.hist.map(h=>h.que+' '+h.resp).join(' '),t.retraso,t.desc].join(' ')).includes(q))));
+(!q || norm([t.codigo,t.titulo,t.grupo,t.sub,t.resp,t.estadoTxt,t.retrasoPor.join(' '),t.hist.map(h=>h.que+' '+h.resp).join(' '),t.retraso,t.desc].join(' ')).includes(q))));
 }
 
 /* ============ Vista ============ */
@@ -572,7 +591,7 @@ const segs = segsFor(mode), by = new Map();
 list.forEach(t => { if(!by.has(t.grupo)) by.set(t.grupo,{n:t.grupo,ts:[]}); by.get(t.grupo).ts.push(t); });
 return [...by.values()].map(r => ({...r, c:segs.map(sg=>r.ts.filter(sg[2]).length),
 dias:r.ts.reduce((s,t)=>s+t.hist.reduce((x,h)=>x+Math.max(0,h.dias||0),0),0)}))
-.sort((a,b) => mode==='pain' ? b.dias-a.dias || b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es') : b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es'));
+.sort((a,b) => mode==='pain' ? b.dias-a.dias || b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es') : (PROY_ORD[a.n]??99)-(PROY_ORD[b.n]??99) || b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es'));
 }
 const rightOf = (mode,r) => mode==='pain' ? (r.dias?'+'+r.dias+' d':'—') : Math.round(r.c[1]/r.ts.length*100)+'%';
 const rightHead = mode => mode==='pain' ? 'Días corridos' : mode ? '% vencidas' : '% en proceso';
@@ -718,7 +737,7 @@ return '<span class="muted">—</span>';
 }
 function row(t){
 return `<button type="button" role="listitem" class="lr${has(t,'late')?' is-late':''}" data-id="${esc(t.id)}">
-<span class="c-t"><span class="tt">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="tp" style="display:block">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</span></span>
+<span class="c-t"><span class="tt">${t.codigo?`<code>${esc(t.codigo)}</code>`:''}<span>${esc(t.titulo)}</span></span><span class="tp" style="display:block">${esc(t.grupo)}${t.sub?' · '+esc(t.sub):''}</span></span>
 <span class="c-r resp"><span class="cell-k">Responsable: </span>${t.resp?esc(t.resp):'<span class="muted">Sin responsable</span>'}</span>
 <span class="c-s">${statePills(t)}</span>
 <span class="c-d dt">${dateCell(t)}</span>
@@ -741,7 +760,7 @@ const histHtml = t.hist.length ? `<div class="hist">
 $('#sheetIn').innerHTML = `
 <div class="sheet-top">${statePills(t)}<button class="linkbtn" id="close" type="button">Cerrar</button></div>
 <h3 id="sheetTitle">${t.codigo?`<code style="font-size:14px;background:var(--fill);border-radius:6px;padding:1px 6px;vertical-align:3px">${esc(t.codigo)}</code> `:''}${esc(t.titulo)}</h3>
-<div class="crumb">${esc(t.grupo)}${t.grupo!==t.area?' · '+esc(t.area):''}</div>
+<div class="crumb">${esc(t.grupo)}${t.sub?' · '+esc(t.sub):''}</div>
 <div class="dates">
 <div><div class="k">Inicio</div><div class="v">${fmt(t.inicio)}</div></div>
 <div><div class="k">Fin</div><div class="v">${fmt(t.fin)}</div></div>
