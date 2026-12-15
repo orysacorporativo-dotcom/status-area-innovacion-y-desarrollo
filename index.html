@@ -630,7 +630,7 @@ ${projCard(list, mode)}
 </div>`;
 }
 
-/* Tarjeta «Puntos de dolor»: análisis y posibles mejoras, solo con lo registrado en RETRASOS */
+/* Tarjeta «Puntos de dolor»: análisis, solo con lo registrado en RETRASOS */
 function anaDolor(base, whoName){
 const groups = painGroups(base);
 const pain = base.filter(isPain);
@@ -644,15 +644,6 @@ const resp = new Map(); base.forEach(t => t.hist.forEach(h => { const k = h.resp
 const respRows = [...resp].sort((a,b)=>b[1]-a[1]); const maxR = Math.max(1,...respRows.map(r=>r[1]));
 const maxN = Math.max(1,...groups.map(g=>g.key===''?0:g.dias), ...groups.map(g=>g.n));
 const ar = groups.filter(g => g.key!=='' && g.key!==norm(SIN_AREA));
-const tips = [];
-if(ar[0]) tips.push([`${ar[0].label} concentra el mayor corrimiento: +${ar[0].dias} días en ${plural(ar[0].n,'tarea','tareas')}.`, `Acordar con ${ar[0].label} tiempos de respuesta y confirmar su fecha de entrega antes de fijar la fecha meta.`]);
-if(ar[1]) tips.push([`Le sigue ${ar[1].label}: +${ar[1].dias} días en ${plural(ar[1].n,'tarea','tareas')}.`, `Revisar con ${ar[1].label} sus pendientes en el seguimiento semanal para anticipar cambios.`]);
-if(rep2) tips.push([`${plural(rep2,'tarea se ha','tareas se han')} reprogramado 2 veces o más.`, 'Revisar si la fecha meta es realista o dividir la tarea en entregas más cortas.']);
-if(sinReg) tips.push([`${plural(sinReg,'tarea vencida no tiene','tareas vencidas no tienen')} registro en RETRASOS.`, 'Registrar la nueva fecha meta, el área y el responsable del retraso para que el análisis quede completo.']);
-const sa = groups.find(g => g.key===norm(SIN_AREA));
-if(sa) tips.push([`${plural(sa.cambios,'cambio de fecha no indica','cambios de fecha no indican')} qué área lo causó.`, 'Completar «Retraso por» en la pestaña RETRASOS.']);
-if(sinFecha) tips.push([`${plural(sinFecha,'tarea no tiene','tareas no tienen')} fecha meta.`, 'Asignarles fecha meta para poder medir si se cumplen.']);
-if(!tips.length) tips.push(['No hay retrasos registrados.', 'Seguir registrando cada cambio de fecha meta en RETRASOS.']);
 return `<div class="sec-h"><h2>Análisis de puntos de dolor</h2><p>De ${esc(whoName)}, con lo registrado en la pestaña RETRASOS y las fechas meta vencidas.</p></div>
 <div class="tiles">
 <div class="tile"><span>Tareas con dolor</span><strong>${pain.length}</strong><span>${base.length?Math.round(pain.length/base.length*100):0}% de las abiertas</span></div>
@@ -681,8 +672,6 @@ ${groups.length ? groups.map(g=>`<button type="button" class="prow" data-pain="$
 <span class="next${g.key===''?' muted':''}"><span>Responsable del retraso</span>${g.key===''?'Sin registrar':[...g.resp].sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+(c>1?` (${c})`:'')).join(', ')}${g.late?`<span style="color:#B3261E;margin-top:2px">${plural(g.late,'vencida hoy','vencidas hoy')}</span>`:''}</span>
 </button>`).join('') : `<p class="note" style="padding:0 14px">${esc(whoName)} no tiene tareas reprogramadas ni vencidas.</p>`}
 </div>
-<div class="card"><h3>Posibles mejoras<small>Sugerencias a partir de los datos registrados</small></h3>
-<ol class="tips">${tips.map(([a,b],i)=>`<li><span>${i+1}</span><div>${esc(a)}<small><b>Posible mejora:</b> ${esc(b)}</small></div></li>`).join('')}</ol></div>
 </div></div>`;
 }
 function jump(){ $('#lista').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); }
