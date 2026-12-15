@@ -122,6 +122,8 @@ section{margin-top:22px}
 .pj{padding:9px 8px;margin:0 -8px;border:0;border-bottom:1px solid var(--line);background:none;width:calc(100% + 16px);text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
 .pj:hover{background:var(--fill)}
 .pj[aria-pressed="true"]{background:var(--accent-soft)}
+.sbar-0{font-size:12px;color:var(--ink-3);line-height:20px}
+.pbox.pb-empty{opacity:.55}
 .pboxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .pbox{display:flex;flex-direction:column;gap:10px;text-align:left;font:inherit;color:inherit;background:var(--card);border:0;border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .15s,transform .15s}
 .pbox:hover{box-shadow:0 6px 18px rgba(0,0,0,.08),0 0 0 1px var(--line);transform:translateY(-1px)}
@@ -430,6 +432,7 @@ let proyecto = cfg.porProyecto ? get(r,C.proyecto) : '';
 proyecto = proyecto.replace(/^proyecto\s*[\d.]+\s*[·\-:]\s*/i,'').trim();
 const motivoCol = get(r,C.motivo);
 const pj = proyectoDe(codigo, cfg.sigla);
+if(!pj) return;   // solo los proyectos de la hoja (TL, WC, CS, TP, LLPB, ML, MN, RN, RI, PT, MW)
 const grupo = pj ? pj.n : cfg.porProyecto ? (proyecto||'Sin proyecto') : cfg.area;
 const sub = cfg.porProyecto && proyecto && pj && norm(pj.n.split(' · ').slice(1).join(' · '))!==norm(proyecto) ? proyecto : '';
 out.push({
@@ -587,15 +590,15 @@ if(mode==='pending' || mode==='progress') return [['Al día',`var(--${mode})`,t=
 return [['Pendiente','var(--pending)',t=>t.estado==='pending',''],['En proceso','var(--progress)',t=>t.estado!=='pending','g']];
 }
 function projRows(list, mode){
-const segs = segsFor(mode), by = new Map();
+const segs = segsFor(mode), by = new Map(PROYECTOS.map(([,n]) => [n,{n,ts:[]}]));   // los 11 proyectos siempre, aunque estén en 0
 list.forEach(t => { if(!by.has(t.grupo)) by.set(t.grupo,{n:t.grupo,ts:[]}); by.get(t.grupo).ts.push(t); });
 return [...by.values()].map(r => ({...r, c:segs.map(sg=>r.ts.filter(sg[2]).length),
 dias:r.ts.reduce((s,t)=>s+t.hist.reduce((x,h)=>x+Math.max(0,h.dias||0),0),0)}))
 .sort((a,b) => mode==='pain' ? b.dias-a.dias || b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es') : (PROY_ORD[a.n]??99)-(PROY_ORD[b.n]??99) || b.ts.length-a.ts.length || a.n.localeCompare(b.n,'es'));
 }
-const rightOf = (mode,r) => mode==='pain' ? (r.dias?'+'+r.dias+' d':'—') : Math.round(r.c[1]/r.ts.length*100)+'%';
+const rightOf = (mode,r) => !r.ts.length ? '—' : mode==='pain' ? (r.dias?'+'+r.dias+' d':'—') : Math.round(r.c[1]/r.ts.length*100)+'%';
 const rightHead = mode => mode==='pain' ? 'Días corridos' : mode ? '% vencidas' : '% en proceso';
-function sbar(segs, c, w){ return `<span class="sbar" style="width:${w}%">${segs.map((sg,i)=>c[i]?`<i class="${sg[3]}" style="flex:${c[i]};background:${sg[1]}"><em>${c[i]}</em></i>`:'').join('')}</span>`; }
+function sbar(segs, c, w){ if(!c.some(Boolean)) return '<span class="sbar-0">Sin tareas abiertas</span>'; return `<span class="sbar" style="width:${w}%">${segs.map((sg,i)=>c[i]?`<i class="${sg[3]}" style="flex:${c[i]};background:${sg[1]}"><em>${c[i]}</em></i>`:'').join('')}</span>`; }
 /* Una barra por proyecto; cada fila es un botón que muestra las tareas del proyecto */
 function projCard(list, mode, bare){
 const segs = segsFor(mode), rows = projRows(list, mode), max = Math.max(1,...rows.map(r=>r.ts.length));
@@ -710,7 +713,7 @@ root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => { const g = 
 function boxes(list, mode){
 const segs = segsFor(mode), rows = projRows(list, mode);
 return `<div class="pboxes">${rows.map(r => { const late = r.ts.filter(t=>has(t,'late')).length;
-return `<button type="button" class="pbox" data-proj="${esc(r.n)}" title="Ver las tareas de ${esc(r.n)}">
+return `<button type="button" class="pbox${r.ts.length?'':' pb-empty'}" data-proj="${esc(r.n)}" title="Ver las tareas de ${esc(r.n)}">
 <span class="pb-h"><b>${esc(r.n)}</b><span class="pb-go" aria-hidden="true">›</span></span>
 <span class="pb-n"><strong>${r.ts.length}</strong> ${r.ts.length===1?'tarea':'tareas'}${late?`<span class="pb-late">${plural(late,'vencida','vencidas')}</span>`:''}</span>
 ${sbar(segs, r.c, 100)}
