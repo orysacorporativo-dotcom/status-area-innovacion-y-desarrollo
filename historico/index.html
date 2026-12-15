@@ -31,6 +31,8 @@ a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
 .top h1{margin:1px 0 0;font-size:17px;font-weight:600;letter-spacing:-.01em}
 .top-r{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--ink-2)}
 .btn-w{background:var(--ink);color:#fff;border:0;border-radius:980px;padding:8px 16px;font-weight:500;cursor:pointer;font-size:13px}
+.btn-o{background:none;color:var(--ink);border:1px solid var(--line);border-radius:980px;padding:7px 14px;font-weight:500;cursor:pointer;font-size:13px}
+.btn-o:hover{background:var(--fill)}
 .btn-w:hover{background:#000}
 
 main{max-width:1240px;margin:0 auto;padding:8px 28px 60px}
@@ -284,18 +286,19 @@ body.locked header,body.locked main,body.locked footer{visibility:hidden}
 .lock-card h2{margin:0;font-size:24px;color:var(--ink)} .lock-card p{margin:0;color:var(--ink-2);font-size:14px}
 .lock-card input{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--fill);outline:none}
 .lock-card input:focus{border-color:var(--ink-3);background:#fff}
+.pw{-webkit-text-security:disc;text-security:disc}
 .lock-msg{min-height:18px;color:var(--late)!important}
 </style>
 </head>
 <body class="locked">
-<div class="lock" id="lock" hidden><form class="lock-card" id="lockForm" autocomplete="off">
+<div class="lock" id="lock" hidden><div class="lock-card" id="lockForm" role="form">
 <div class="kicker">Lili Pink · Área de Innovación y Desarrollo</div>
 <h2>Status de proyectos</h2>
 <p>Escribe la contraseña para ver la página.</p>
-<input type="password" id="pw" aria-label="Contraseña" placeholder="Contraseña" required>
-<button class="btn-w" type="submit">Entrar</button>
+<input type="text" id="pw" class="pw" name="acceso-status" aria-label="Contraseña" placeholder="Contraseña" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
+<button class="btn-w" id="pwGo" type="button">Entrar</button>
 <p class="lock-msg" id="lockMsg" role="status"></p>
-</form></div>
+</div></div>
 <header class="top">
 <div class="top-in">
 <div>
@@ -304,7 +307,7 @@ body.locked header,body.locked main,body.locked footer{visibility:hidden}
 </div>
 <div class="top-r">
 <span class="sync" id="sync" role="status">Conectando…</span>
-<a href="../" style="font-size:12.5px">Trabajo abierto</a><button class="btn-w" id="refresh" type="button">Actualizar datos</button>
+<a href="../" style="font-size:12.5px">Trabajo abierto</a><button class="btn-w" id="refresh" type="button">Actualizar datos</button><button class="btn-o" id="salir" type="button">Salir</button>
 </div>
 </div>
 </header>
@@ -318,7 +321,7 @@ body.locked header,body.locked main,body.locked footer{visibility:hidden}
 <script>
 /* ============ Configuración ============ */
 /* El enlace a los datos va cifrado con la contraseña: sin ella la página no puede leer la hoja. */
-const ENC = {"s": "LDVNQAqPzM1QUo+4ShzxZA==", "i": "Cx9UFB8v3eC6cqDR", "c": "TTVw/AgRiOi+z2qeWXJ8YQUfr5FGXtg8T9FtULnVWGcDFUvKlQYeUpOlfUYTzYp2nVUZ6/a7unbbtjPpkwShHaTWRqf5gUHi/TxXi7OTLBCC6ylT0A+htJ8x0Ysl3mvAtkb/ftRCFlTULYw5PNiuJljMloWa2ctkMzp6J7SZdSE="};
+const ENC = {"s": "jwlOmOlHrKEMPpZ6NBIjdQ==", "i": "OVK5+qiCSz7ZkabU", "c": "2R5t4/qCQCdTQZ2oo5mz5aJ3ho3ThHuct14U7V59n7KV1jnKyV/ZtenRGKXOornkR2b6uI6Xxpm9O7JqD4qkbrRoNQ/sl9tCatNOBXKpUjZcQbUZsBDNfklbF5yvjCvynqjbDD3LiWGA2WIlvuX+zdGmCSa6WbaL9L9RmjSTEmQ="};
 let ENDPOINT = '';
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1bgDADj4DWB9w4CXPYQcU7D0maxnkGW_BfZPSpelgkTU/edit';
 const RIESGO_DIAS = 5;
@@ -843,16 +846,17 @@ load();
 setInterval(() => { if(!document.hidden && !document.body.classList.contains('open')) load(); }, AUTO_MIN*60*1000);
 }
 (async () => {
-let saved = ''; try{ saved = localStorage.getItem(PW_KEY) || ''; }catch(e){}
-if(saved){ const u = await unlock(saved); if(u){ ENDPOINT = u; start(); return; } }
-try{ localStorage.removeItem(CACHE_KEY); }catch(e){}
+// La contraseña se pide siempre: no se guarda en el navegador.
+try{ localStorage.removeItem(PW_KEY); localStorage.removeItem(CACHE_KEY); }catch(e){}
+$('#salir').onclick = () => { try{ localStorage.removeItem(CACHE_KEY); }catch(e){} location.reload(); };
 $('#lock').hidden = false; $('#pw').focus();
-$('#lockForm').onsubmit = async e => {
-e.preventDefault();
-const pw = $('#pw').value; $('#lockMsg').textContent = 'Verificando…';
+$('#pw').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } };
+$('#pwGo').onclick = () => go();
+const go = async () => {
+const pw = $('#pw').value; if(!pw){ $('#pw').focus(); return; } $('#lockMsg').textContent = 'Verificando…';
 const u = await unlock(pw);
 if(!u){ $('#lockMsg').textContent = 'Contraseña incorrecta.'; $('#pw').select(); return; }
-try{ localStorage.setItem(PW_KEY, pw); }catch(err){}
+$('#pw').value = '';
 ENDPOINT = u; $('#lock').hidden = true; start();
 };
 })();
