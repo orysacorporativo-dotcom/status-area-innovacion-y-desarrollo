@@ -377,14 +377,14 @@ const C = {
 codigo: findCol(head,[/^codigo$/]),
 titulo: findCol(head,[/^actividad pendiente/,/^nombre de tienda/,/^manual/,/^mantenimientos?/,/^proyecto$/,/^mueble/]),
 proyecto: cfg.porProyecto ? findCol(head,[/^proyecto$/]) : -1,
-resp: findCol(head,[/^responsable/]),
+resp: findCol(head,[/^responsable$/,/^responsable(?! del retraso)/]),
 estado: findCol(head,[/^estado$/]),
 inicio: findCol(head,[/^fecha inicio/,/^inicio$/]),
 fin: findCol(head,[/^fecha fin/,/^fin$/]),
 plan: findCol(head,[/^fecha meta$/,/^fecha meta/,/^fecha plan/,/^fin original/]),
 real: findCol(head,[/^fecha real/,/^fin actual/]),
-causa: findCol(head,[/^causa del retraso/,/^causa$/]),
-retraso: findCol(head,[/^observacion retraso/]),
+respRet: findCol(head,[/^responsable del retraso/]),
+causa: findCol(head,[/^causa del retraso/,/^observacion retraso/]),
 desc: findCol(head,[/^descripcion del estado/,/^observaciones?$/,/^comentarios/]),
 link: findCol(head,[/^link/]),
 reprog: findCol(head,[/^reprogramaciones/]),
@@ -447,7 +447,7 @@ retrasoPor: [...new Set(hist.map(h=>h.por).filter(Boolean))],
 motivo: motivoCol || (base==='wait' ? estadoTxt : ''),
 motivoFuente: motivoCol ? 'Motivo del atraso' : (base==='wait' ? 'Estado' : ''),
 causadoPor: get(r,C.causadoPor), depende: get(r,C.depende), siguiente: get(r,C.siguiente),
-causa:get(r,C.causa), retraso:get(r,C.retraso), desc:get(r,C.desc), link:get(r,C.link), reprog:get(r,C.reprog),
+respRet:get(r,C.respRet), causa:get(r,C.causa), desc:get(r,C.desc), link:get(r,C.link), reprog:get(r,C.reprog),
 costos: costCols.map(([h,i]) => [h, get(r,i)]).filter(([,v]) => v),
 extras: extraCols.map(([h,i]) => [titleCase(h), get(r,i)]).filter(([,v]) => v)
 });
@@ -455,14 +455,15 @@ extras: extraCols.map(([h,i]) => [titleCase(h), get(r,i)]).filter(([,v]) => v)
 return out;
 }
 
-/* RETRASOS: Fecha registro, Código, Tarea, Meta anterior, Nueva fecha meta, Retraso por, Qué pasó, Pestaña */
+/* RETRASOS: Fecha meta anterior, Código, Nombre de la tarea, Causa del retraso, Responsable del retraso, Nueva fecha meta.
+   El script agrega sola la fila cuando una tarea se vence; cuenta como registrada cuando tiene responsable, causa o nueva fecha. */
 function readRetrasos(rows){
 const out = {};
 if(!Array.isArray(rows) || !rows.length) return out;
 const head = rows[0].map(h => String(h).replace(/\s+/g,' ').trim());
-const c = {fecha:findCol(head,[/^fecha registro/]), cod:findCol(head,[/^codigo/]), ant:findCol(head,[/^meta anterior/]),
-nueva:findCol(head,[/^nueva fecha meta/]), por:findCol(head,[/^retraso por/]), que:findCol(head,[/^que paso/,/^observacion/]),
-resp:findCol(head,[/^responsable del retraso/,/^responsable/])};
+const c = {fecha:findCol(head,[/^fecha registro/]), cod:findCol(head,[/^codigo/]), ant:findCol(head,[/^fecha meta anterior/,/^meta anterior/]),
+nueva:findCol(head,[/^nueva fecha meta/]), por:findCol(head,[/^responsable del retraso/,/^retraso por/]), que:findCol(head,[/^causa del retraso/,/^que paso/,/^observacion/]),
+resp:-1};
 if(c.cod<0) return out;
 const g = (r,i) => i>=0 ? String(r[i] ?? '').trim() : '';
 rows.slice(1).forEach(r => {
@@ -483,7 +484,8 @@ const personOf = t => norm(t.resp).split(/[^a-z]+/).filter(Boolean);
 function whoItems(k){ return k==='todos' ? ITEMS : ITEMS.filter(t => personOf(t).includes(k)); }
 const isPain = t => has(t,'late') || t.hist.length>0;
 const kindOf = (t,k) => k==='pending' ? t.estado==='pending' : k==='progress' ? t.estado==='progress' : k==='pain' ? isPain(t) : has(t,k);
-const SIN_AREA = 'Sin área registrada';
+const SIN_AREA = 'Sin responsable registrado';
+const short = (x,n) => { x = String(x||''); return x.length>n ? x.slice(0,n-1).trim()+'…' : x; };
 /* Puntos de dolor por área: cada cambio de fecha suma sus días al área que lo causó.
    Las vencidas sin ninguna fila en RETRASOS van en su propio grupo (key ''). */
 function painOf(t){
@@ -497,7 +499,7 @@ const m = new Map();
 const g = (k,label) => { if(!m.has(k)) m.set(k,{key:k,label,items:new Set(),dias:0,cambios:0,late:0,resp:new Map()}); return m.get(k); };
 list.forEach(t => {
 t.hist.forEach(h => { const x = g(norm(h.por||SIN_AREA), h.por||SIN_AREA); x.items.add(t); x.dias += Math.max(0,h.dias||0); x.cambios++;
-const rk = h.resp||'Sin registrar'; x.resp.set(rk,(x.resp.get(rk)||0)+1); });
+if(h.que) x.resp.set(h.que,(x.resp.get(h.que)||0)+1); });
 if(has(t,'late') && !t.hist.length) g('', NO_MOTIVO).items.add(t);
 });
 return [...m.values()].map(x => ({...x, items:[...x.items], n:x.items.size, late:[...x.items].filter(t=>has(t,'late')).length}))
@@ -518,7 +520,7 @@ return sortList(base.filter(t =>
 (!F.kind || kindOf(t,F.kind)) &&
 (F.pain===null || painOf(t).has(F.pain)) &&
 (allProj || F.proj===null || t.grupo===F.proj) &&
-(!q || norm([t.codigo,t.titulo,t.grupo,t.sub,t.resp,t.estadoTxt,t.retrasoPor.join(' '),t.hist.map(h=>h.que+' '+h.resp).join(' '),t.retraso,t.desc].join(' ')).includes(q))));
+(!q || norm([t.codigo,t.titulo,t.grupo,t.sub,t.resp,t.estadoTxt,t.retrasoPor.join(' '),t.hist.map(h=>h.que+' '+h.resp).join(' '),t.causa,t.respRet,t.desc].join(' ')).includes(q))));
 }
 
 /* ============ Vista ============ */
@@ -640,7 +642,7 @@ const dias = base.reduce((s,t)=>s+t.hist.reduce((x,h)=>x+Math.max(0,h.dias||0),0
 const cambios = base.reduce((s,t)=>s+t.hist.length,0);
 const rep2 = base.filter(t=>t.hist.length>=2).length;
 const sinFecha = base.filter(t=>has(t,'nodate')).length;
-const resp = new Map(); base.forEach(t => t.hist.forEach(h => { const k = h.resp || 'Sin registrar'; resp.set(k,(resp.get(k)||0)+1); }));
+const resp = new Map(); base.forEach(t => t.hist.forEach(h => { const k = h.por || 'Sin registrar'; resp.set(k,(resp.get(k)||0)+1); }));
 const respRows = [...resp].sort((a,b)=>b[1]-a[1]); const maxR = Math.max(1,...respRows.map(r=>r[1]));
 const maxN = Math.max(1,...groups.map(g=>g.key===''?0:g.dias), ...groups.map(g=>g.n));
 const ar = groups.filter(g => g.key!=='' && g.key!==norm(SIN_AREA));
@@ -649,7 +651,7 @@ return `<div class="sec-h"><h2>Análisis de puntos de dolor</h2><p>De ${esc(whoN
 <div class="tile"><span>Tareas con dolor</span><strong>${pain.length}</strong><span>${base.length?Math.round(pain.length/base.length*100):0}% de las abiertas</span></div>
 <div class="tile"><span>Días corridos</span><strong>+${dias}</strong><span>${plural(cambios,'cambio de fecha','cambios de fecha')}</span></div>
 <div class="tile"><span>Reprogramadas</span><strong>${rep}</strong><span>${plural(rep2,'con 2 o más cambios','con 2 o más cambios')}</span></div>
-<div class="tile"><span>Vencidas sin registrar</span><strong class="${sinReg?'bad':''}">${sinReg}</strong><span>Sin fila en RETRASOS</span></div>
+<div class="tile"><span>Vencidas sin registrar</span><strong class="${sinReg?'bad':''}">${sinReg}</strong><span>Sin llenar en RETRASOS</span></div>
 </div>
 ${pain.length?`<div class="ana-grid" style="margin-bottom:12px">
 <div class="card donut-card"><h3 style="align-self:flex-start">Tareas con dolor</h3>
@@ -661,22 +663,22 @@ ${donut([[rep,'var(--wait)','Reprogramadas'],[sinReg,'var(--late)','Vencidas sin
 <div class="card donut-card"><h3 style="align-self:flex-start">Tareas abiertas</h3>
 ${donut([[base.length-pain.length,'#D1D1D6','Sin retraso'],[rep,'var(--wait)','Reprogramadas'],[sinReg,'var(--late)','Vencidas sin registrar']], base.length, 'abiertas')}
 <div class="leg"><span><i style="background:#D1D1D6"></i>Sin retraso · <b>${base.length-pain.length}</b></span><span><i style="background:var(--wait)"></i>Reprogramadas · <b>${rep}</b></span><span><i style="background:var(--late)"></i>Vencidas sin registrar · <b>${sinReg}</b></span></div>
-${respRows.length?`<div style="width:100%;border-top:1px solid var(--line);padding-top:10px"><h3>Responsable del retraso<small>Cambios de fecha registrados</small></h3>
+${respRows.length?`<div style="width:100%;border-top:1px solid var(--line);padding-top:10px"><h3>Responsable del retraso<small>Retrasos registrados</small></h3>
 ${respRows.map(([n,c])=>`<div class="rbar" title="${esc(n)}: ${plural(c,'cambio','cambios')}"><span>${esc(n)}</span><span><i style="width:${Math.max(6,c/maxR*100)}%"></i></span><b>${c}</b></div>`).join('')}</div>`:''}
 </div>
 <div style="display:grid;gap:12px">
-<div class="card" style="padding:12px 8px"><h3 style="padding:0 14px">Retraso por área<small>Días que se corrió la fecha meta. Toca un área para ver sus tareas.</small></h3>
+<div class="card" style="padding:12px 8px"><h3 style="padding:0 14px">Retraso por responsable<small>Días que se corrió la fecha meta. Toca un responsable para ver sus tareas.</small></h3>
 ${groups.length ? groups.map(g=>`<button type="button" class="prow" data-pain="${esc(g.key)}" aria-pressed="${F.pain===g.key}">
 <span class="mot${g.key===''?' none':''}">${esc(g.label)}<small>${g.key===''?'Pasaron su fecha meta y nadie registró por qué':plural(g.n,'tarea','tareas')+' · '+plural(g.cambios,'cambio de fecha','cambios de fecha')}</small></span>
 <span class="pbar"><span class="tw" aria-hidden="true"><span class="track" style="width:${Math.max(6,(g.key===''?g.n:g.dias)/maxN*100)}%"><i style="width:100%;background:${g.key===''?'var(--late)':'var(--wait)'}"></i></span></span><b>${g.key===''?g.n:'+'+g.dias+' d'}</b></span>
-<span class="next${g.key===''?' muted':''}"><span>Responsable del retraso</span>${g.key===''?'Sin registrar':[...g.resp].sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+(c>1?` (${c})`:'')).join(', ')}${g.late?`<span style="color:#B3261E;margin-top:2px">${plural(g.late,'vencida hoy','vencidas hoy')}</span>`:''}</span>
+<span class="next${g.key===''?' muted':''}"><span>Causa del retraso</span>${g.key===''||!g.resp.size?'Sin registrar':[...g.resp].sort((a,b)=>b[1]-a[1]).slice(0,2).map(([n,c])=>esc(short(n,60))+(c>1?` (${c})`:'')).join(' · ')}${g.late?`<span style="color:#B3261E;margin-top:2px">${plural(g.late,'vencida hoy','vencidas hoy')}</span>`:''}</span>
 </button>`).join('') : `<p class="note" style="padding:0 14px">${esc(whoName)} no tiene tareas reprogramadas ni vencidas.</p>`}
 </div>
 </div></div>`;
 }
 function jump(){ $('#lista').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); }
 function renderList(){
-const act = F.pain!==null ? (F.pain===''?NO_MOTIVO:'Retraso por: '+(painGroups(ITEMS).find(g=>g.key===F.pain)?.label||F.pain)) : F.kind ? ALERTS[F.kind].label : '';
+const act = F.pain!==null ? (F.pain===''?NO_MOTIVO:'Responsable del retraso: '+(painGroups(ITEMS).find(g=>g.key===F.pain)?.label||F.pain)) : F.kind ? ALERTS[F.kind].label : '';
 const list = visible();
 $('#listbar').innerHTML = `${act?`<span class="active">${esc(act)}<button type="button" id="clear">Quitar</button></span>`:''}<span class="count">${plural(list.length,'tarea','tareas')}</span>
 <input class="search" id="q" type="search" placeholder="Buscar código, tarea o proyecto" value="${esc(F.q)}" aria-label="Buscar">`;
@@ -688,7 +690,7 @@ const back = F.proj!==null ? `<button type="button" class="backp" id="backp"><sp
 $('#list').innerHTML = !list.length ? `${back}<div class="empty"><h3>Sin tareas con este filtro</h3><p>Prueba con otro integrante, otro proyecto o quita el filtro.</p></div>`
 : showBoxes ? boxes(list, mode)
 : `${back}<div class="list" role="list">
-<div class="lh" aria-hidden="true"><span>Tarea y proyecto</span><span>Responsable</span><span>Estado</span><span>Fecha meta</span><span>Retraso por · responsable</span></div>
+<div class="lh" aria-hidden="true"><span>Tarea y proyecto</span><span>Responsable</span><span>Estado</span><span>Fecha meta</span><span>Responsable · causa del retraso</span></div>
 ${list.map(row).join('')}</div>`;
 if($('#backp')) $('#backp').onclick = () => { F.proj = null; render(); jump(); };
 document.querySelectorAll('.lr').forEach(b => b.onclick = () => openSheet(b.dataset.id));
@@ -746,9 +748,9 @@ const row = (k,v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
 const fD = d => d ? fmtShort(d) : '¿?';
 const histHtml = t.hist.length ? `<div class="hist">
 <div class="big">Meta original <b>${fD(t.original)}</b> → meta actual <b>${fD(t.plan)}</b>${t.corrido>0?` · <b>+${t.corrido} días</b>`:''} · ${plural(t.hist.length,'reprogramación','reprogramaciones')}</div>
-<ol>${t.hist.map(h=>`<li><span class="a">${fD(h.anterior)} → ${fD(h.nueva)} · ${esc(h.por||SIN_AREA)}</span><small>Responsable del retraso: ${h.resp?esc(h.resp):'sin registrar'}</small>${h.que?`<small>${esc(h.que)}</small>`:''}${h.fecha?`<small>Registrado ${fmt(h.fecha)}</small>`:''}</li>`).join('')}</ol>
+<ol>${t.hist.map(h=>`<li><span class="a">${fD(h.anterior)} → ${fD(h.nueva)} · ${esc(h.por||SIN_AREA)}</span>${h.que?`<small>${esc(h.que)}</small>`:''}${h.fecha?`<small>Registrado ${fmt(h.fecha)}</small>`:''}</li>`).join('')}</ol>
 </div>` : `<div class="hist${has(t,'late')?'':' calm'}"><div class="big">${t.plan?`Fecha meta <b>${fmtShort(t.plan)}</b> · sin reprogramaciones`:'<b>Sin fecha meta</b>'}</div>
-<div class="hint">${has(t,'late')?'Está vencida y no tiene registro. ':''}Si algo la retrasa, agrega una fila en la pestaña RETRASOS con su código, la nueva fecha meta, el área (Retraso por), qué pasó y el responsable del retraso.</div></div>`;
+<div class="hint">${has(t,'late')?'Está vencida y no tiene registro. ':''}Cuando se vence, aparece sola en la pestaña RETRASOS: ahí se llenan la causa, el responsable del retraso y la nueva fecha meta.</div></div>`;
 $('#sheetIn').innerHTML = `
 <div class="sheet-top">${statePills(t)}<button class="linkbtn" id="close" type="button">Cerrar</button></div>
 <h3 id="sheetTitle">${t.codigo?`<code style="font-size:14px;background:var(--fill);border-radius:6px;padding:1px 6px;vertical-align:3px">${esc(t.codigo)}</code> `:''}${esc(t.titulo)}</h3>
@@ -762,8 +764,8 @@ $('#sheetIn').innerHTML = `
 <dl class="dl" style="margin-top:14px"><dt>Responsable</dt><dd>${t.resp?esc(t.resp):'<span class="muted">Sin responsable</span>'}</dd></dl>
 ${histHtml}
 <dl class="dl">
-${row('Observación retraso', esc(t.retraso) || '<span class="muted">Sin registrar</span>')}
-${row('Causa (Equipo / Tercero)', esc(t.causa))}
+${row('Responsable del retraso', t.respRet ? esc(t.respRet).replace(/\n/g,'<br>') : '<span class="muted">Sin registrar</span>')}
+${row('Causa del retraso', t.causa ? esc(t.causa).replace(/\n/g,'<br>') : '<span class="muted">Sin registrar</span>')}
 ${t.hist.length?'':row('Reprogramaciones', esc(t.reprog))}
 ${row('Descripción del estado', esc(t.desc) || '<span class="muted">Sin registrar</span>')}
 ${row('Estado en la hoja', esc(t.estadoTxt))}
